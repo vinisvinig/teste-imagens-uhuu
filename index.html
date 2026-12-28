@@ -291,10 +291,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       linear-gradient(90deg, transparent calc(33.33% - .5px), rgb(255 255 255 / 70%) 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), rgb(255 255 255 / 70%) 0 calc(66.66% + .5px), transparent 0),
       linear-gradient(transparent calc(33.33% - .5px), rgb(255 255 255 / 70%) 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), rgb(255 255 255 / 70%) 0 calc(66.66% + .5px), transparent 0);
   }
-  .is-editing.is-dragging [data-frame]::after { opacity: 1; }
+  .is-editing.is-dragging [data-frame]::after,
+  .is-editing.show-grid [data-frame]::after,
+  .is-editing [data-frame]:hover::after,
+  .is-editing [data-frame]:focus-visible::after { opacity: 1; }
+  .crop-position { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
+  .position-grid { display: grid; grid-template-columns: repeat(3, 26px); gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+  .position-grid button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; }
+  .position-grid button::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #a3a3a3; }
+  .position-grid button:hover { background: var(--pink-pale); }
+  .position-grid button:hover::before { background: var(--pink-text); }
+  .position-grid button[aria-pressed="true"] { background: var(--pink); }
+  .position-grid button[aria-pressed="true"]::before { width: 8px; height: 8px; background: var(--paper); }
   .banner-copy { transition: opacity .15s; }
   .is-editing.is-dragging .banner-copy { opacity: .35; }
   @media (max-width: 620px) {
+    .position-grid { grid-template-columns: repeat(3, 34px); }
+    .position-grid button { width: 34px; height: 34px; }
     .crop-zoom { width: 100%; }
     .crop-zoom input { flex: 1; width: auto; min-width: 0; }
     .export-button { flex: 1; }
@@ -312,7 +325,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <main class="shell">
     <div class="intro">
       <h1>Teste suas imagens</h1>
-      <p>Em cada formato, escolha ou arraste sua imagem e veja logo abaixo como ela fica na Uhuu. Arraste e dê zoom para ajustar o enquadramento e exporte já recortada, no tamanho certo.</p>
+      <p>Em cada formato, escolha ou arraste sua imagem e veja logo abaixo como ela fica na Uhuu. Arraste, dê zoom ou escolha a posição para ajustar o enquadramento e exporte já recortada, no tamanho certo.</p>
     </div>
 
     <div class="settings">
@@ -543,13 +556,54 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       let zoom = 1;
       let x = 0;
       let y = 0;
+      let anchor = null; // [fx, fy] de 0 a 1 quando um atalho de posição está ativo
+      let gridTimer;
+
+      // Atalhos de posição: grade 3 × 3, como no LinkedIn.
+      const positionNames = [
+        ['Topo à esquerda', 'Topo ao centro', 'Topo à direita'],
+        ['Meio à esquerda', 'Centro', 'Meio à direita'],
+        ['Base à esquerda', 'Base ao centro', 'Base à direita'],
+      ];
+      const positionBox = document.createElement('div');
+      positionBox.className = 'crop-position';
+      positionBox.innerHTML = '<span aria-hidden="true">Posição</span>';
+      const positionGrid = document.createElement('div');
+      positionGrid.className = 'position-grid';
+      positionGrid.setAttribute('role', 'group');
+      positionGrid.setAttribute('aria-label', 'Posição da imagem');
+      const positionButtons = [];
+      positionNames.forEach((row, ry) => row.forEach((name, rx) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', name);
+        button.title = name;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => placeAt(rx / 2, ry / 2));
+        positionGrid.append(button);
+        positionButtons.push([button, rx / 2, ry / 2]);
+      }));
+      positionBox.append(positionGrid);
+      bar.insertBefore(positionBox, bar.querySelector('.center-button'));
 
       const scale = () => Math.max(W / image.naturalWidth, H / image.naturalHeight) * zoom;
       const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+      function flashGrid() {
+        area.classList.add('show-grid');
+        clearTimeout(gridTimer);
+        gridTimer = setTimeout(() => area.classList.remove('show-grid'), 1200);
+      }
+
       function render() {
         const w = image.naturalWidth * scale();
         const h = image.naturalHeight * scale();
+        if (anchor) {
+          x = (W - w) * anchor[0];
+          y = (H - h) * anchor[1];
+        }
+        positionButtons.forEach(([button, fx, fy]) => button.setAttribute('aria-pressed', String(!!anchor && anchor[0] === fx && anchor[1] === fy)));
+        flashGrid();
         x = clamp(x, W - w, 0);
         y = clamp(y, H - h, 0);
         previews.forEach(img => {
@@ -575,10 +629,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         render();
       }
 
+      function placeAt(fx, fy) {
+        if (!image) return;
+        anchor = [fx, fy];
+        render();
+      }
+
       function center() {
         zoom = 1;
-        x = (W - image.naturalWidth * scale()) / 2;
-        y = (H - image.naturalHeight * scale()) / 2;
+        anchor = [.5, .5];
         render();
       }
 
@@ -597,6 +656,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
       function close() {
         image = undefined;
+        anchor = null;
+        clearTimeout(gridTimer);
+        area.classList.remove('show-grid');
         pointers.clear();
         area.classList.remove('is-editing', 'is-dragging');
         area.dataset.result = '';
@@ -626,6 +688,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           const last = pointers.get(event.pointerId);
           if (!image || !last) return;
           const point = framePoint(frame, event.clientX, event.clientY);
+          anchor = null;
           if (pointers.size === 2) {
             const before = pinch();
             pointers.set(event.pointerId, point);
@@ -652,6 +715,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         frame.addEventListener('wheel', event => {
           if (!image || !(event.ctrlKey || event.metaKey)) return;
           event.preventDefault();
+          anchor = null;
           zoomTo(zoom * Math.exp(-clamp(event.deltaY, -50, 50) / 200), ...framePoint(frame, event.clientX, event.clientY));
         }, { passive: false });
         frame.addEventListener('keydown', event => {
@@ -659,6 +723,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           const step = event.shiftKey ? 50 : 10;
           const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
           if (moves[event.key]) {
+            anchor = null;
             x += moves[event.key][0];
             y += moves[event.key][1];
             render();
