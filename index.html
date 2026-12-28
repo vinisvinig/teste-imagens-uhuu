@@ -151,6 +151,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .file-message[data-tone="success"] { color: #166534; }
   .file-message[data-tone="warning"] { color: var(--warn); }
   .file-message[data-tone="error"] { color: var(--danger); }
+  /* Proporção errada: reprovada (DS Semânticas / Erro 50, 200, 600, 700) */
+  .file-message[data-tone="error"] {
+    width: fit-content; max-width: 100%; margin-top: 4px; padding: 8px 12px; border: 1px solid #fecaca; border-radius: 10px;
+    background: #fef2f2; color: #b91c1c; font-weight: 600;
+  }
+  .upload[data-result="rejected"] .preview { outline: 2px solid #dc2626; outline-offset: -2px; }
+  .upload[data-result="rejected"] figcaption::after {
+    content: 'Reprovada'; display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+    background: #dc2626; color: #fff; font-size: 12px; font-weight: 600; vertical-align: 1px;
+  }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   .settings { display: flex; gap: 14px 24px; align-items: end; flex-wrap: wrap; justify-content: space-between; margin-block: 16px 26px; }
   .privacy { font-size: 15px; color: var(--muted); }
@@ -238,15 +248,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .file-label:hover { background: #c51159; }
   .file-input:focus-visible + .file-label { outline: none; box-shadow: 0 0 0 4px rgb(238 54 128 / 25%); }
   .file-label svg { flex: 0 0 auto; width: 14px; height: 14px; }
-  .file-message[data-tone="error"] {
-    width: fit-content; max-width: 100%; margin-top: 4px; padding: 8px 12px; border: 1px solid #fecaca; border-radius: 10px;
-    background: #fef2f2; color: #b91c1c; font-weight: 600;
-  }
-  .upload[data-result="rejected"] .preview { outline: 2px solid #dc2626; outline-offset: -2px; }
-  .upload[data-result="rejected"] figcaption::after {
-    content: 'Reprovada'; display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
-    background: #dc2626; color: #fff; font-size: 12px; font-weight: 600; vertical-align: 1px;
-  }
   .format-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px 24px; }
   .format-info { flex: 1 1 360px; min-width: 0; }
   .format-head .upload-controls { margin-top: 2px; }
@@ -268,6 +269,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .upload h2 { font-size: 24px; }
     .example-thumb img { width: 56px; height: 42px; }
   }
+
+  /* Ajuste de enquadramento */
+  .card-picture { position: relative; }
+  .crop-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 12px; padding: 14px 16px; border-radius: 16px; background: var(--surface); }
+  .crop-hint { flex: 1 1 230px; font-size: 16px; line-height: 1.35; }
+  .crop-zoom { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
+  .crop-zoom input { width: 170px; min-height: 32px; accent-color: var(--pink); cursor: pointer; }
+  .crop-zoom output { min-width: 42px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .export-button { min-height: 46px; padding: 14px 24px; border: 0; border-radius: 500px; background: var(--pink); color: var(--paper); font-size: 15px; font-weight: 600; line-height: 1; }
+  .export-button:hover { background: #c51159; }
+  .export-button:disabled { opacity: .6; cursor: default; }
+  .upload.is-editing .file-label { background: var(--pink-pale); color: var(--pink-text); }
+  .upload.is-editing .file-label:hover { background: #fcd6e6; }
+  .is-editing [data-frame] { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .is-editing.is-dragging [data-frame] { cursor: grabbing; }
+  .is-editing [data-frame] img[data-preview] { position: absolute; inset: auto; max-width: none; object-fit: fill; -webkit-user-drag: none; }
+  .is-editing [data-frame]::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .15s;
+    background:
+      linear-gradient(90deg, transparent calc(33.33% - .5px), rgb(255 255 255 / 70%) 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), rgb(255 255 255 / 70%) 0 calc(66.66% + .5px), transparent 0),
+      linear-gradient(transparent calc(33.33% - .5px), rgb(255 255 255 / 70%) 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), rgb(255 255 255 / 70%) 0 calc(66.66% + .5px), transparent 0);
+  }
+  .is-editing.is-dragging [data-frame]::after { opacity: 1; }
+  .banner-copy { transition: opacity .15s; }
+  .is-editing.is-dragging .banner-copy { opacity: .35; }
+  @media (max-width: 620px) {
+    .crop-zoom { width: 100%; }
+    .crop-zoom input { flex: 1; width: auto; min-width: 0; }
+    .export-button { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .banner-copy, .is-editing [data-frame]::after { transition: none; } }
 </style>
 </head>
 <body>
@@ -280,11 +312,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <main class="shell">
     <div class="intro">
       <h1>Teste suas imagens</h1>
-      <p>Em cada formato, escolha ou arraste sua imagem e veja logo abaixo como ela fica na Uhuu. A prévia mantém a imagem inteira e mostra onde ficam a data e o nome do evento.</p>
+      <p>Em cada formato, escolha ou arraste sua imagem e veja logo abaixo como ela fica na Uhuu. Arraste e dê zoom para ajustar o enquadramento e exporte já recortada, no tamanho certo.</p>
     </div>
 
     <div class="settings">
-      <p class="privacy" id="image-privacy">JPG ou PNG, até 10 MB por imagem. As imagens ficam no seu navegador.</p>
+      <p class="privacy" id="image-privacy">JPG ou PNG. As imagens ficam no seu navegador.</p>
       <label class="event-field">Nome do evento na prévia (opcional)
         <input id="event-name" maxlength="120" placeholder="Cirque Lumière" autocomplete="off">
       </label>
@@ -308,10 +340,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <p id="desktop-info" class="file-message" role="status" aria-live="polite"></p>
       </div>
       <div class="examples" role="group" aria-label="Imagens de exemplo"><span class="examples-label">Exemplos</span></div>
+      <div class="crop-bar" hidden>
+        <p class="crop-hint">Arraste a imagem na prévia para posicionar.</p>
+        <label class="crop-zoom">Zoom <input type="range" min="100" max="400" step="1" value="100"><output>100%</output></label>
+        <button class="text-button center-button" type="button">Centralizar</button>
+        <button class="export-button" type="button">Exportar imagem</button>
+      </div>
       <figure class="preview">
         <figcaption>Carrossel no desktop</figcaption>
         <div class="preview-stage">
-          <div class="banner banner-desktop">
+          <div class="banner banner-desktop" data-frame>
             <img data-preview="desktop" alt="Arte do banner desktop">
               <div class="banner-copy">
                 <span class="banner-date">14/11/26 a 27/11/26</span>
@@ -340,10 +378,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <p id="mobile-info" class="file-message" role="status" aria-live="polite"></p>
       </div>
       <div class="examples" role="group" aria-label="Imagens de exemplo"><span class="examples-label">Exemplos</span></div>
+      <div class="crop-bar" hidden>
+        <p class="crop-hint">Arraste a imagem na prévia para posicionar.</p>
+        <label class="crop-zoom">Zoom <input type="range" min="100" max="400" step="1" value="100"><output>100%</output></label>
+        <button class="text-button center-button" type="button">Centralizar</button>
+        <button class="export-button" type="button">Exportar imagem</button>
+      </div>
       <figure class="preview">
         <figcaption>Carrossel no mobile</figcaption>
         <div class="preview-stage">
-          <div class="banner banner-mobile">
+          <div class="banner banner-mobile" data-frame>
             <img data-preview="mobile" alt="Arte do banner mobile">
               <div class="banner-copy">
                 <span class="banner-date">14/11/26 a 27/11/26</span>
@@ -372,12 +416,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <p id="card-info" class="file-message" role="status" aria-live="polite"></p>
       </div>
       <div class="examples" role="group" aria-label="Imagens de exemplo"><span class="examples-label">Exemplos</span></div>
+      <div class="crop-bar" hidden>
+        <p class="crop-hint">Arraste a imagem na prévia para posicionar.</p>
+        <label class="crop-zoom">Zoom <input type="range" min="100" max="400" step="1" value="100"><output>100%</output></label>
+        <button class="text-button center-button" type="button">Centralizar</button>
+        <button class="export-button" type="button">Exportar imagem</button>
+      </div>
       <div class="preview-grid">
         <figure class="preview">
           <figcaption>Desktop</figcaption>
           <div class="preview-stage">
             <article class="event-card">
-              <div class="card-picture"><img data-preview="card" alt="Arte do card no desktop"></div>
+              <div class="card-picture" data-frame><img data-preview="card" alt="Arte do card no desktop"></div>
               <div class="card-content">
                 <span class="sample-tag"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjEyIiBoZWlnaHQ9IjEyIiB2aWV3Qm94PSIwIDAgMTIgMTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJzdGFyIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTYgOC43NTk4TDguMDc1IDEwLjAxNDhDOC40NTUgMTAuMjQ0OCA4LjkyIDkuOTA0OCA4LjgyIDkuNDc0OEw4LjI3IDcuMTE0OEwxMC4xMDUgNS41MjQ4QzEwLjQ0IDUuMjM0OCAxMC4yNiA0LjY4NDggOS44MiA0LjY0OThMNy40MDUgNC40NDQ4TDYuNDYgMi4yMTQ4QzYuMjkgMS44MDk4IDUuNzEgMS44MDk4IDUuNTQgMi4yMTQ4TDQuNTk1IDQuNDM5OEwyLjE4IDQuNjQ0OEMxLjc0IDQuNjc5OCAxLjU2IDUuMjI5OCAxLjg5NSA1LjUxOThMMy43MyA3LjEwOThMMy4xOCA5LjQ2OThDMy4wOCA5Ljg5OTggMy41NDUgMTAuMjM5OCAzLjkyNSAxMC4wMDk4TDYgOC43NTk4WiIgZmlsbD0iI0Y1OUUwQiIvPgo8L2c+Cjwvc3ZnPgo=" alt="">Popular agora</span>
                 <div class="card-data">
@@ -396,7 +446,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <figcaption>Mobile</figcaption>
           <div class="preview-stage">
             <article class="event-card event-card-mobile">
-              <div class="card-picture"><img data-preview="card" alt="Arte do card no mobile"></div>
+              <div class="card-picture" data-frame><img data-preview="card" alt="Arte do card no mobile"></div>
               <div class="card-content">
                 <span class="sample-tag"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjEyIiBoZWlnaHQ9IjEyIiB2aWV3Qm94PSIwIDAgMTIgMTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJzdGFyIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTYgOC43NTk4TDguMDc1IDEwLjAxNDhDOC40NTUgMTAuMjQ0OCA4LjkyIDkuOTA0OCA4LjgyIDkuNDc0OEw4LjI3IDcuMTE0OEwxMC4xMDUgNS41MjQ4QzEwLjQ0IDUuMjM0OCAxMC4yNiA0LjY4NDggOS44MiA0LjY0OThMNy40MDUgNC40NDQ4TDYuNDYgMi4yMTQ4QzYuMjkgMS44MDk4IDUuNzEgMS44MDk4IDUuNTQgMi4yMTQ4TDQuNTk1IDQuNDM5OEwyLjE4IDQuNjQ0OEMxLjc0IDQuNjc5OCAxLjU2IDUuMjI5OCAxLjg5NSA1LjUxOThMMy43MyA3LjEwOThMMy4xOCA5LjQ2OThDMy4wOCA5Ljg5OTggMy41NDUgMTAuMjM5OCAzLjkyNSAxMC4wMDk4TDYgOC43NTk4WiIgZmlsbD0iI0Y1OUUwQiIvPgo8L2c+Cjwvc3ZnPgo=" alt="">Popular agora</span>
                 <div class="event-meta">
@@ -438,11 +488,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     };
     const number = new Intl.NumberFormat('pt-BR');
     const guideSize = {
-      desktop: { width: 1800, height: 640, example: [1180, 420] },
-      mobile: { width: 780, height: 1040, example: [360, 480] },
-      card: { width: 900, height: 600 },
+      desktop: { width: 1800, height: 640, file: 'banner-desktop' },
+      mobile: { width: 780, height: 1040, file: 'banner-mobile' },
+      card: { width: 900, height: 600, file: 'card' },
     };
-    const guideLimit = 10_000_000;
+    const maxZoom = 4;
+    const rightSize = {
+      desktop: 'Use 1.800 × 640 px (2,81:1) ou um tamanho menor na mesma proporção, como 1.180 × 420 px.',
+      mobile: 'Use 780 × 1.040 px (3:4) ou um tamanho menor na mesma proporção, como 360 × 480 px.',
+      card: 'Use 900 × 600 px (3:2 exato).',
+    };
+
+    // Proporção do arquivo original. A referência desktop de 1.180 × 420 px tem proporção 0,11% menor.
+    function hasRightRatio(slot, width, height) {
+      if (slot === 'card') return width * 2 === height * 3;
+      if (slot === 'mobile') return width * 4 === height * 3;
+      return Math.abs((width / height) / (1800 / 640) - 1) <= 0.002;
+    }
 
     async function isJpgOrPng(file) {
       const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
@@ -451,42 +513,200 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         || (header[0] === 255 && header[1] === 216 && header[2] === 255);
     }
 
-    const rightSize = {
-      desktop: 'Use 1.800 × 640 px (2,81:1) ou um tamanho menor na mesma proporção, como 1.180 × 420 px.',
-      mobile: 'Use 780 × 1.040 px (3:4) ou um tamanho menor na mesma proporção, como 360 × 480 px.',
-      card: 'Use 900 × 600 px (3:2 exato).',
-    };
+    // scale = pixels exportados por pixel da imagem original; acima de 1 a imagem é ampliada.
+    function describeCrop(slot, image, scale) {
+      const { width, height } = guideSize[slot];
+      const original = `Original: ${number.format(image.naturalWidth)} × ${number.format(image.naturalHeight)} px.`;
+      const output = `Exporta em ${number.format(width)} × ${number.format(height)} px.`;
+      if (!hasRightRatio(slot, image.naturalWidth, image.naturalHeight)) {
+        const dimensions = `${number.format(image.naturalWidth)} × ${number.format(image.naturalHeight)} px.`;
+        const blur = scale > 1.05 ? ' Neste enquadramento a imagem é ampliada e pode perder nitidez.' : '';
+        return { tone: 'error', rejected: true, text: `Imagem reprovada: ${dimensions} Essa proporção não será aceita. ${rightSize[slot]} Ajuste o enquadramento na prévia e exporte: a imagem sai recortada em ${number.format(width)} × ${number.format(height)} px.${blur}` };
+      }
+      if (scale > 1.05) {
+        return { tone: 'warning', text: `${original} ${output} Neste enquadramento a imagem é ampliada e pode perder nitidez. O ideal é uma imagem maior.` };
+      }
+      return { tone: 'success', text: `${original} ${output}` };
+    }
 
-    function describeSize(slot, width, height, bytes) {
-      const expected = guideSize[slot];
-      const exact = width === expected.width && height === expected.height;
-      const example = width === expected.example?.[0] && height === expected.example?.[1];
-      // A referência desktop de 1.180 × 420 px tem proporção 0,11% menor.
-      const tolerance = slot === 'desktop' ? 0.002 : 0;
-      const sameRatio = slot === 'card'
-        ? width * 2 === height * 3
-        : Math.abs((width / height) / (expected.width / expected.height) - 1) <= tolerance;
-      const dimensions = `${number.format(width)} × ${number.format(height)} px.`;
-      const sizeNote = bytes > guideLimit ? ' O arquivo também passa dos 10 MB indicados no guia.' : '';
-      if (!sameRatio) {
-        return { tone: 'error', rejected: true, text: `Imagem reprovada: ${dimensions} Essa proporção não será aceita. ${rightSize[slot]}${sizeNote}` };
+    // Enquadramento: a imagem sempre cobre o espaço todo. Posições em pixels do arquivo exportado.
+    function setupCrop(area, slot, previews, announce) {
+      const { width: W, height: H, file: suffix } = guideSize[slot];
+      const bar = area.querySelector('.crop-bar');
+      const slider = bar.querySelector('input');
+      const output = bar.querySelector('output');
+      const exportButton = bar.querySelector('.export-button');
+      const frames = [...area.querySelectorAll('[data-frame]')];
+      const pointers = new Map();
+      let image;
+      let baseName = '';
+      let zoom = 1;
+      let x = 0;
+      let y = 0;
+
+      const scale = () => Math.max(W / image.naturalWidth, H / image.naturalHeight) * zoom;
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+      function render() {
+        const w = image.naturalWidth * scale();
+        const h = image.naturalHeight * scale();
+        x = clamp(x, W - w, 0);
+        y = clamp(y, H - h, 0);
+        previews.forEach(img => {
+          img.style.left = `${x / W * 100}%`;
+          img.style.top = `${y / H * 100}%`;
+          img.style.width = `${w / W * 100}%`;
+          img.style.height = `${h / H * 100}%`;
+        });
+        slider.value = Math.round(zoom * 100);
+        output.textContent = `${Math.round(zoom * 100)}%`;
+        const detail = describeCrop(slot, image, scale());
+        area.dataset.result = detail.rejected ? 'rejected' : '';
+        if (area.querySelector('.file-message').textContent !== detail.text) announce(detail.text, detail.tone);
       }
-      if (!exact && !example && (width < expected.width || height < expected.height)) {
-        const smallText = slot === 'card'
-          ? 'A proporção 3:2 está certa, mas a imagem pode ficar menos nítida. O recomendado é 900 × 600 px.'
-          : 'A proporção está certa, mas a imagem pode ficar menos nítida. Se puder, exporte no tamanho recomendado.';
-        return { tone: 'warning', text: `${dimensions} ${smallText}${sizeNote}` };
+
+      // Mantém parado o ponto (px, py) enquanto o zoom muda.
+      function zoomTo(value, px = W / 2, py = H / 2) {
+        const next = clamp(value, 1, maxZoom);
+        const ratio = next / zoom;
+        x = px - (px - x) * ratio;
+        y = py - (py - y) * ratio;
+        zoom = next;
+        render();
       }
-      if (!exact && !example) {
-        return { tone: bytes > guideLimit ? 'warning' : 'success', text: `${dimensions} Proporção certa. A resolução é maior que a recomendada, o que só deixa o arquivo mais pesado.${sizeNote}` };
+
+      function center() {
+        zoom = 1;
+        x = (W - image.naturalWidth * scale()) / 2;
+        y = (H - image.naturalHeight * scale()) / 2;
+        render();
       }
-      if (bytes > guideLimit) return { tone: 'warning', text: `${dimensions} Medidas certas, mas o arquivo passa dos 10 MB indicados no guia.` };
-      return { tone: 'success', text: `${dimensions} Medidas de acordo com o guia.` };
+
+      function open(nextImage, name) {
+        image = nextImage;
+        baseName = name.replace(/\.[^.]+$/, '') || 'imagem';
+        area.classList.add('is-editing');
+        bar.hidden = false;
+        frames.forEach(frame => {
+          frame.tabIndex = 0;
+          frame.setAttribute('role', 'group');
+          frame.setAttribute('aria-label', 'Enquadramento. Use as setas para mover e as teclas mais e menos para o zoom.');
+        });
+        center();
+      }
+
+      function close() {
+        image = undefined;
+        pointers.clear();
+        area.classList.remove('is-editing', 'is-dragging');
+        area.dataset.result = '';
+        bar.hidden = true;
+        frames.forEach(frame => ['tabindex', 'role', 'aria-label'].forEach(attr => frame.removeAttribute(attr)));
+        previews.forEach(img => img.removeAttribute('style'));
+      }
+
+      function framePoint(frame, clientX, clientY) {
+        const box = frame.getBoundingClientRect();
+        return [(clientX - box.left) / box.width * W, (clientY - box.top) / box.height * H];
+      }
+
+      function pinch() {
+        const [a, b] = [...pointers.values()];
+        return { cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, distance: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
+      }
+
+      frames.forEach(frame => {
+        frame.addEventListener('pointerdown', event => {
+          if (!image || event.button !== 0 || pointers.size === 2) return;
+          frame.setPointerCapture(event.pointerId);
+          pointers.set(event.pointerId, framePoint(frame, event.clientX, event.clientY));
+          area.classList.add('is-dragging');
+        });
+        frame.addEventListener('pointermove', event => {
+          const last = pointers.get(event.pointerId);
+          if (!image || !last) return;
+          const point = framePoint(frame, event.clientX, event.clientY);
+          if (pointers.size === 2) {
+            const before = pinch();
+            pointers.set(event.pointerId, point);
+            const after = pinch();
+            x += after.cx - before.cx;
+            y += after.cy - before.cy;
+            zoomTo(zoom * after.distance / before.distance, after.cx, after.cy);
+          } else {
+            pointers.set(event.pointerId, point);
+            x += point[0] - last[0];
+            y += point[1] - last[1];
+            render();
+          }
+        });
+        const release = event => {
+          pointers.delete(event.pointerId);
+          if (!pointers.size) area.classList.remove('is-dragging');
+        };
+        frame.addEventListener('pointerup', release);
+        frame.addEventListener('pointercancel', release);
+        frame.addEventListener('lostpointercapture', release);
+        frame.addEventListener('dragstart', event => event.preventDefault());
+        // Pinça no trackpad ou Ctrl + roda; a roda sozinha continua rolando a página.
+        frame.addEventListener('wheel', event => {
+          if (!image || !(event.ctrlKey || event.metaKey)) return;
+          event.preventDefault();
+          zoomTo(zoom * Math.exp(-clamp(event.deltaY, -50, 50) / 200), ...framePoint(frame, event.clientX, event.clientY));
+        }, { passive: false });
+        frame.addEventListener('keydown', event => {
+          if (!image || event.ctrlKey || event.metaKey || event.altKey) return;
+          const step = event.shiftKey ? 50 : 10;
+          const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+          if (moves[event.key]) {
+            x += moves[event.key][0];
+            y += moves[event.key][1];
+            render();
+          } else if (event.key === '+' || event.key === '=') zoomTo(zoom + .1);
+          else if (event.key === '-') zoomTo(zoom - .1);
+          else return;
+          event.preventDefault();
+        });
+      });
+
+      slider.addEventListener('input', () => zoomTo(slider.value / 100));
+      bar.querySelector('.center-button').addEventListener('click', center);
+      exportButton.addEventListener('click', async () => {
+        exportButton.disabled = true;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = H;
+          const context = canvas.getContext('2d');
+          context.fillStyle = '#fff';
+          context.fillRect(0, 0, W, H);
+          context.imageSmoothingQuality = 'high';
+          context.drawImage(image, x, y, image.naturalWidth * scale(), image.naturalHeight * scale());
+          const name = `${baseName}-${suffix}-${W}x${H}.jpg`;
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .94));
+          if (!blob) throw new Error('export');
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = name;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+          area.dataset.result = '';
+          announce(`Imagem exportada: ${name}`, 'success');
+        } catch {
+          announce('Não foi possível exportar. Tente de novo ou use outra imagem.', 'error');
+        } finally {
+          exportButton.disabled = false;
+        }
+      });
+
+      return { open, close };
     }
 
     function setupUpload(area) {
       const slot = area.dataset.slot;
-      const input = area.querySelector('input');
+      const input = area.querySelector('.file-input');
       const label = area.querySelector('.file-label-text');
       const reset = area.querySelector('.reset-button');
       const filename = area.querySelector('.file-name');
@@ -520,8 +740,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         message.textContent = text;
       }
 
+      const crop = setupCrop(area, slot, previews, announce);
+
       function showExample(index) {
         request += 1;
+        crop.close();
         selected = index;
         previews.forEach(img => { img.src = examples[index][1]; });
         thumbs.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
@@ -530,7 +753,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         filename.textContent = `Imagem de exemplo: ${examples[index][0]}`;
         label.textContent = 'Escolher imagem';
         reset.hidden = true;
-        area.dataset.result = '';
         announce('');
       }
 
@@ -557,9 +779,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           filename.textContent = file.name;
           label.textContent = 'Trocar imagem';
           reset.hidden = false;
-          const detail = describeSize(slot, image.naturalWidth, image.naturalHeight, file.size);
-          area.dataset.result = detail.rejected ? 'rejected' : '';
-          announce(detail.text, detail.tone);
+          crop.open(image, file.name);
         } catch {
           if (attempt === request) announce('Não foi possível abrir essa imagem. Tente com outro JPG ou PNG.', 'error');
         } finally {
