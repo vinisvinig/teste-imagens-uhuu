@@ -975,12 +975,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
 
       function describe(item, scale) {
-        const { naturalWidth: w, naturalHeight: h } = item.image;
-        const blur = scale > 1.05;
-        if (!hasRightRatio(slot, w, h)) {
-          return `Essa proporção não será aceita. Use ${right} ou ajuste e exporte a imagem aqui.${blur ? ' Nesse enquadramento ela pode perder nitidez.' : ''}`;
-        }
-        if (blur) return `A imagem pode perder nitidez nesse enquadramento. O ideal é ${px(W, H)} ou maior.`;
+        // A exportação já sai na proporção certa, então só avisa quando a imagem é ampliada.
+        if (scale > 1.05) return `A imagem pode perder nitidez nesse enquadramento. O ideal é ${px(W, H)} ou maior.`;
         return '';
       }
 
