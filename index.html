@@ -306,6 +306,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .export-button:hover { background: #c51159; }
   .export-button:disabled { opacity: .6; cursor: default; }
   .footnote { margin-top: 32px; }
+  .file-label svg { width: 18px; height: 18px; }
+  .intro { margin-bottom: 32px; }
+  .steps { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 16px; font-weight: 600; }
+  .steps li { display: flex; align-items: center; gap: 10px; }
+  .steps span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pink-pale); color: var(--pink-text); font-size: 14px; font-weight: 700; }
+  .event-box { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 36px; margin-bottom: 36px; padding: 24px 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--paper); }
+  .event-label { display: grid; gap: 4px; flex: 1 1 220px; font-size: 24px; font-weight: 700; line-height: 1.15; }
+  .event-label span { font-size: 16px; font-weight: 400; color: var(--muted); }
+  .event-box input { flex: 2 1 360px; min-width: 0; min-height: 54px; padding: 12px 18px; border: 1px solid #bdbdbd; border-radius: 14px; font-size: 18px; color: var(--ink); background: var(--paper); }
+  .event-box input:focus { border-color: var(--pink); outline: none; box-shadow: 0 0 0 4px rgb(238 54 128 / 20%); }
   .intro .how-to { margin-top: 6px; }
   .how-to strong { color: var(--ink); font-weight: 600; }
   .format-choice { display: flex; margin: 0; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
@@ -328,21 +338,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .export-all .export-button:disabled:hover { background: var(--pink); }
   .export-all .export-button:disabled { opacity: .45; }
 
-  /* Formatos estreitos: controles à esquerda, prévia à direita */
+  /* Os três formatos: controles à esquerda, prévia à direita */
   @media (min-width: 900px) {
-    .upload[data-slot="mobile"], .upload[data-slot="card"] {
-      display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 36px; align-items: start;
-    }
-    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) > :not(.preview, .preview-grid) { grid-column: 1; }
-    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) > :is(.preview, .preview-grid) { grid-column: 2; grid-row: 1 / span 20; margin-top: 0; }
-    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .format-head { flex-direction: column; align-items: flex-start; gap: 18px; }
-    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .format-info { flex: none; }
-    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .export-row { justify-content: flex-start; margin-top: 20px; }
-    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .export-note { order: 2; flex-basis: 100%; margin-right: 0; }
+    .upload { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 36px; align-items: start; }
+    .upload > :not(.preview, .preview-grid) { grid-column: 1; }
+    .upload > :is(.preview, .preview-grid) { grid-column: 2; grid-row: 1 / span 20; margin-top: 0; }
+    .upload .format-head { flex-direction: column; align-items: flex-start; gap: 18px; }
+    .upload .format-info { flex: none; }
+    .upload .export-row { justify-content: flex-start; margin-top: 20px; }
+    .upload .export-note { order: 2; flex-basis: 100%; margin-right: 0; }
+    .upload .examples-label { flex-basis: 100%; margin-bottom: 2px; }
+    .upload[data-slot="desktop"] .preview-stage { min-height: 100%; place-items: center; }
     .upload[data-slot="mobile"] .preview-stage { padding-block: 4px; }
     .upload[data-slot="mobile"] .banner-mobile { width: min(100%, 340px); }
     .upload[data-slot="card"] .preview-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 200px); }
-    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .examples-label { flex-basis: 100%; margin-bottom: 2px; }
   }
 
   /* Pop-up de enquadramento */
@@ -383,6 +392,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     main { padding-block: 28px 44px; }
     .formats { gap: 20px; }
     .upload { padding: 18px; }
+    .event-box { padding: 18px; margin-bottom: 24px; gap: 12px; }
+    .steps { flex-direction: column; gap: 8px; margin-top: 16px; }
+    .event-label { font-size: 22px; }
+    .event-box input { flex-basis: 100%; }
     .upload h2 { font-size: 24px; }
     .examples { gap: 8px; }
     .example-thumb img { width: 50px; height: 36px; border-radius: 8px; }
@@ -410,14 +423,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <main class="shell">
     <div class="intro">
       <h1>Teste suas imagens</h1>
-      <p>Ajuste a arte do seu evento aos espaços do site da Uhuu e baixe cada imagem já recortada, no tamanho certo.</p>
-      <p class="how-to"><strong>Como usar:</strong> escolha a imagem, enquadre e clique em Aplicar. Depois, exporte cada imagem ou baixe tudo de uma vez no fim da página.</p>
+      <p>Ajuste a arte do seu evento aos espaços da Uhuu e baixe cada imagem no tamanho certo.</p>
+      <ol class="steps">
+        <li><span aria-hidden="true">1</span>Escolha a imagem</li>
+        <li><span aria-hidden="true">2</span>Enquadre e aplique</li>
+        <li><span aria-hidden="true">3</span>Exporte</li>
+      </ol>
     </div>
 
-    <div class="settings">
-      <label class="event-field">Nome do evento na prévia (opcional)
-        <input id="event-name" maxlength="120" placeholder="Cirque Lumière" autocomplete="off">
-      </label>
+    <div class="event-box">
+      <label class="event-label" for="event-name">Nome do evento<span>Aparece nas prévias abaixo.</span></label>
+      <input id="event-name" maxlength="120" placeholder="Cirque Lumière" autocomplete="off">
     </div>
 
     <div class="formats">
@@ -598,7 +614,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
     </section>
 
-    <p class="footnote"><span id="image-privacy">JPG ou PNG. As imagens ficam só no seu navegador.</span> Mapa do evento, fotos do espetáculo e galeria do local têm dimensões livres. Fotos de exemplo: Unsplash (licença livre).</p>
+    <p class="footnote"><span id="image-privacy">JPG ou PNG. As imagens ficam só no seu navegador.</span> Fotos de exemplo: Unsplash.</p>
   </main>
 
   <dialog class="crop-dialog" aria-labelledby="crop-title" aria-describedby="crop-desc">
