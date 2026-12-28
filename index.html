@@ -975,8 +975,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
 
       function describe(item, scale) {
-        // A exportação já sai na proporção certa, então só avisa quando a imagem é ampliada.
-        if (scale > 1.05) return `A imagem pode perder nitidez nesse enquadramento. O ideal é ${px(W, H)} ou maior.`;
+        // Sem alertas sobre a imagem: o produtor vê a prévia e decide (pedido do Vinícius, 28/12/2026).
         return '';
       }
 
