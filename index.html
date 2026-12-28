@@ -307,6 +307,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   .export-button:disabled { opacity: .6; cursor: default; }
   .footnote { margin-top: 32px; }
 
+  /* Formatos estreitos: controles à esquerda, prévia à direita */
+  @media (min-width: 900px) {
+    .upload[data-slot="mobile"], .upload[data-slot="card"] {
+      display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 36px; align-items: start;
+    }
+    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) > :not(.preview, .preview-grid) { grid-column: 1; }
+    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) > :is(.preview, .preview-grid) { grid-column: 2; grid-row: 1 / span 20; margin-top: 0; }
+    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .format-head { flex-direction: column; align-items: flex-start; gap: 18px; }
+    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .format-info { flex: none; }
+    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .export-row { justify-content: flex-start; flex-direction: column-reverse; align-items: flex-start; margin-top: 20px; }
+    .upload[data-slot="mobile"] .preview-stage { padding-block: 4px; }
+    .upload[data-slot="mobile"] .banner-mobile { width: min(100%, 340px); }
+    .upload[data-slot="card"] .preview-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 200px); }
+    :is(.upload[data-slot="mobile"], .upload[data-slot="card"]) .examples-label { flex-basis: 100%; margin-bottom: 2px; }
+  }
+
   /* Pop-up de enquadramento */
   html:has(.crop-dialog[open]) { overflow: hidden; }
   .crop-dialog {
