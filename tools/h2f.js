@@ -370,7 +370,7 @@ H.capture = async (ifr, opts = {}) => {
     // neutralize transform while measuring subtree
     if (!pseudoMode) {
       if (cs.position === 'fixed') { if (w.scrollY !== 0) { w.scrollTo(0, 0); await sleep(250); } }
-      else if (depth <= 3 && !/sticky/.test(cs.position)) { const bb = el.getBoundingClientRect(); if (bb.height >= 250) { const vh = w.innerHeight; const top = bb.top + w.scrollY; const target = Math.max(0, Math.min(d.documentElement.scrollHeight - vh, top - (vh - Math.min(bb.height, vh)) / 2)); if (Math.abs(target - w.scrollY) > 40 && !el.contains(d.querySelector('[data-h2f-anc]'))) { w.scrollTo(0, target); await sleep(250); } } }
+      else if (depth <= 3 && !/sticky/.test(cs.position)) { const bb = el.getBoundingClientRect(); if (bb.height >= 250) { const vh = w.innerHeight; const top = bb.top + w.scrollY; const target = Math.max(0, Math.min(d.documentElement.scrollHeight - vh, bb.height > vh ? top : top - (vh - bb.height) / 2)); if (Math.abs(target - w.scrollY) > 40 && !el.contains(d.querySelector('[data-h2f-anc]'))) { w.scrollTo(0, target); await sleep(250); } } }
     }
     const m = cssMatrix(el, cs, w); const hasT = !m.isIdentity;
     if (hasT && Math.abs(m.a * m.d - m.b * m.c) < 0.01) return;
@@ -500,9 +500,12 @@ H.capture = async (ifr, opts = {}) => {
   return root;
 };
 
-H.render = async (url, { width = 1440, height = 900, name, x, y, fix, reducedMotion } = {}) => {
+H.render = async (url, { width = 1440, height = 900, name, x, y, fix, reducedMotion, collapseSticky } = {}) => {
   const ifr = await H.prepare(url, width, height, { reducedMotion });
   if (fix) { try { await fix(ifr.contentDocument, ifr.contentWindow); } catch (e) { L('fix err ' + e); } await sleep(1200); }
+  if (collapseSticky !== false) { const d = ifr.contentDocument, w = ifr.contentWindow; let n = 0;
+    for (const el of d.querySelectorAll('body *')) { const cs = w.getComputedStyle(el); if (cs.position !== 'sticky' || !el.parentElement) continue; const p = el.parentElement; const sh = el.getBoundingClientRect().height, ph = p.getBoundingClientRect().height; if (sh > 50 && ph > sh * 1.4) { p.style.setProperty('height', sh + 'px', 'important'); p.style.setProperty('min-height', '0', 'important'); n++; } }
+    if (n) { L('collapsed sticky ' + n); w.scrollTo(0, 1); await sleep(100); w.scrollTo(0, 0); w.dispatchEvent(new w.Event('scroll')); w.dispatchEvent(new w.Event('resize')); await sleep(1200); } }
   H.freeze(ifr); await sleep(100);
   const fr = await H.capture(ifr, { name, x, y });
   H.lastIfr = ifr;
