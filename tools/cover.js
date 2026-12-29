@@ -22,20 +22,23 @@ window.__cover = async (o) => {
     const isl = figma.createRectangle(); isl.resize(w * 0.3, w * 0.075); isl.cornerRadius = 999; isl.x = pad + (w - w * 0.3) / 2; isl.y = pad + w * 0.035; isl.fills = [solid('#111111')]; f.appendChild(isl); return f; };
   await browser(0, 0, 1180, o.desktopY1 || 0);
   await browser(260, 700, 1180, o.desktopY2 || 900);
-  await phone(1060, 260, 360, o.mobileY1 || 0);
+  await phone(o.phoneU ?? 620, o.phoneV ?? 560, 380, o.mobileY1 || 0);
   mock.rotation = o.rotation ?? 10; mock.x = o.mockX ?? 800; mock.y = o.mockY ?? -60;
   // card
-  const card = figma.createFrame(); card.name = 'Card'; card.resize(660, 880); card.x = 100; card.y = 100; card.cornerRadius = 44; card.fills = [solid(o.card || '#FFFFFF')]; card.effects = [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.18 }, offset: { x: 0, y: 20 }, radius: 50, spread: 0, visible: true, blendMode: 'NORMAL', showShadowBehindNode: false }]; cover.appendChild(card);
+  const card = figma.createFrame(); card.name = 'Card'; card.resize(o.cardW || 780, 880); card.x = 100; card.y = 100; card.cornerRadius = 44; card.fills = [solid(o.card || '#FFFFFF')]; card.effects = [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.18 }, offset: { x: 0, y: 20 }, radius: 50, spread: 0, visible: true, blendMode: 'NORMAL', showShadowBehindNode: false }]; cover.appendChild(card);
   let y = 72;
   if (o.logoId) { const lg = figma.getNodeById(o.logoId).clone(); card.appendChild(lg); const s = (o.logoH || 64) / lg.height; lg.rescale(s); lg.x = 64; lg.y = y; y += lg.height + 60; }
-  const title = figma.createText(); title.fontName = { family: 'Inter', style: 'Bold' }; title.characters = o.title; title.fontSize = o.titleSize || 104; title.lineHeight = { unit: 'PERCENT', value: 104 }; title.letterSpacing = { unit: 'PERCENT', value: -3 }; title.fills = [solid(o.ink || '#141414')]; title.textAutoResize = 'HEIGHT'; title.resize(540, 100); title.x = 64; title.y = y; card.appendChild(title); title.name = 'Title';
-  y += title.height + 48;
-  const chips = figma.createFrame(); chips.name = 'Tags'; chips.layoutMode = 'HORIZONTAL'; chips.layoutWrap = 'WRAP'; chips.itemSpacing = 16; chips.counterAxisSpacing = 16; chips.resize(540, 10); chips.primaryAxisSizingMode = 'FIXED'; chips.counterAxisSizingMode = 'AUTO'; chips.fills = []; chips.x = 64; chips.y = y; card.appendChild(chips);
-  for (const tg of o.tags) { const c = figma.createFrame(); c.name = 'Tag'; c.layoutMode = 'HORIZONTAL'; c.primaryAxisSizingMode = 'AUTO'; c.counterAxisSizingMode = 'AUTO'; c.paddingLeft = c.paddingRight = 28; c.paddingTop = c.paddingBottom = 16; c.itemSpacing = 14; c.counterAxisAlignItems = 'CENTER'; c.cornerRadius = 999; c.fills = [solid(o.chipBg || '#F1F1F1')];
-    const dot = figma.createEllipse(); dot.resize(16, 16); dot.fills = [solid(o.accent || o.bg)]; c.appendChild(dot);
-    const t = figma.createText(); t.fontName = { family: 'Inter', style: 'Medium' }; t.characters = tg; t.fontSize = o.tagSize || 40; t.fills = [solid(o.ink || '#141414')]; c.appendChild(t); chips.appendChild(c); }
-  if (o.subtitle) { const st = figma.createText(); st.fontName = { family: 'Inter', style: 'Regular' }; st.characters = o.subtitle; st.fontSize = 36; st.lineHeight = { unit: 'PERCENT', value: 130 }; st.fills = [solid(o.ink || '#141414', 0.72)]; st.textAutoResize = 'HEIGHT'; st.resize(540, 40); st.x = 64; st.y = title.y + title.height + 28; card.appendChild(st); st.name = 'Subtitle'; chips.y = st.y + st.height + 40; }
-  const au = figma.createText(); au.fontName = { family: 'Inter', style: 'Semi Bold' }; au.characters = o.author || 'Vinícius Souza Girardi'; au.fontSize = 30; au.fills = [solid(o.ink || '#141414', 0.75)]; au.x = 64; au.y = 880 - 72 - 36; card.appendChild(au); au.name = 'Author';
+  const inner = (o.cardW || 780) - 128;
+  const title = figma.createText(); title.fontName = { family: 'Inter', style: 'Bold' }; title.characters = o.title; title.lineHeight = { unit: 'PERCENT', value: 102 }; title.letterSpacing = { unit: 'PERCENT', value: -3 }; title.fills = [solid(o.ink || '#141414')]; title.textAutoResize = 'WIDTH_AND_HEIGHT';
+  let fs = o.titleSize || 128; title.fontSize = fs; while (title.width > inner && fs > 60) { fs -= 2; title.fontSize = fs; }
+  title.x = 64; title.y = y; card.appendChild(title); title.name = 'Title';
+  y += title.height + 44;
+  const chips = figma.createFrame(); chips.name = 'Tags'; chips.layoutMode = 'HORIZONTAL'; chips.layoutWrap = 'WRAP'; chips.itemSpacing = 16; chips.counterAxisSpacing = 16; chips.resize(inner, 10); chips.primaryAxisSizingMode = 'FIXED'; chips.counterAxisSizingMode = 'AUTO'; chips.fills = []; chips.x = 64; chips.y = y; card.appendChild(chips);
+  for (const tg of o.tags) { const c = figma.createFrame(); c.name = 'Tag'; c.layoutMode = 'HORIZONTAL'; c.primaryAxisSizingMode = 'AUTO'; c.counterAxisSizingMode = 'AUTO'; c.paddingLeft = c.paddingRight = 34; c.paddingTop = c.paddingBottom = 18; c.itemSpacing = 18; c.counterAxisAlignItems = 'CENTER'; c.cornerRadius = 999; c.fills = [solid(o.chipBg || '#F1F1F1')];
+    const dot = figma.createEllipse(); dot.resize(20, 20); dot.fills = [solid(o.accent || o.bg)]; c.appendChild(dot);
+    const t = figma.createText(); t.fontName = { family: 'Inter', style: 'Medium' }; t.characters = tg; t.fontSize = o.tagSize || 56; t.fills = [solid(o.ink || '#141414')]; c.appendChild(t); chips.appendChild(c); }
+  if (o.subtitle) { const st = figma.createText(); st.fontName = { family: 'Inter', style: 'Regular' }; st.characters = o.subtitle; st.fontSize = 36; st.lineHeight = { unit: 'PERCENT', value: 130 }; st.fills = [solid(o.ink || '#141414', 0.72)]; st.textAutoResize = 'HEIGHT'; st.resize(inner, 40); st.x = 64; st.y = title.y + title.height + 28; card.appendChild(st); st.name = 'Subtitle'; chips.y = st.y + st.height + 40; }
+  const au = figma.createText(); au.fontName = { family: 'Inter', style: 'Semi Bold' }; au.characters = o.author || 'Vinícius Souza Girardi'; au.fontSize = 32; au.fills = [solid(o.ink || '#141414', 0.75)]; au.x = 64; au.y = 880 - 72 - 36; card.appendChild(au); au.name = 'Author';
   return cover.id;
 };
 'cover ready';
