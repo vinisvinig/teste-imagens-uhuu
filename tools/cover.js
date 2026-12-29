@@ -2,7 +2,7 @@
 window.__cover = async (o) => {
   const hex = (h, a = 1) => { h = h.replace('#', ''); return { r: parseInt(h.slice(0, 2), 16) / 255, g: parseInt(h.slice(2, 4), 16) / 255, b: parseInt(h.slice(4, 6), 16) / 255, a }; };
   const solid = (h, op = 1) => { const c = hex(h); return { type: 'SOLID', color: { r: c.r, g: c.g, b: c.b }, opacity: op }; };
-  for (const s of ['Bold', 'Medium', 'Regular', 'SemiBold']) await figma.loadFontAsync({ family: 'Inter', style: s });
+  for (const s of ['Bold', 'Medium', 'Regular', 'Semi Bold']) await figma.loadFontAsync({ family: 'Inter', style: s });
   const shot = async (id, y0, h) => { const n = figma.getNodeById(id); const tmp = figma.createFrame(); tmp.resize(n.width, h); tmp.clipsContent = true; tmp.fills = []; const c = n.clone(); tmp.appendChild(c); c.x = 0; c.y = -y0; tmp.x = -30000;
     const bytes = await tmp.exportAsync({ format: 'PNG', constraint: { type: 'SCALE', value: o.shotScale || 1.5 } }); tmp.remove(); return figma.createImage(bytes).hash; };
   const W = 1920, H = 1080;
@@ -35,7 +35,7 @@ window.__cover = async (o) => {
     const dot = figma.createEllipse(); dot.resize(16, 16); dot.fills = [solid(o.accent || o.bg)]; c.appendChild(dot);
     const t = figma.createText(); t.fontName = { family: 'Inter', style: 'Medium' }; t.characters = tg; t.fontSize = o.tagSize || 40; t.fills = [solid(o.ink || '#141414')]; c.appendChild(t); chips.appendChild(c); }
   if (o.subtitle) { const st = figma.createText(); st.fontName = { family: 'Inter', style: 'Regular' }; st.characters = o.subtitle; st.fontSize = 36; st.lineHeight = { unit: 'PERCENT', value: 130 }; st.fills = [solid(o.ink || '#141414', 0.72)]; st.textAutoResize = 'HEIGHT'; st.resize(540, 40); st.x = 64; st.y = title.y + title.height + 28; card.appendChild(st); st.name = 'Subtitle'; chips.y = st.y + st.height + 40; }
-  const au = figma.createText(); au.fontName = { family: 'Inter', style: 'SemiBold' }; au.characters = o.author || 'Vinícius Souza Girardi'; au.fontSize = 30; au.fills = [solid(o.ink || '#141414', 0.75)]; au.x = 64; au.y = 880 - 72 - 36; card.appendChild(au); au.name = 'Author';
+  const au = figma.createText(); au.fontName = { family: 'Inter', style: 'Semi Bold' }; au.characters = o.author || 'Vinícius Souza Girardi'; au.fontSize = 30; au.fills = [solid(o.ink || '#141414', 0.75)]; au.x = 64; au.y = 880 - 72 - 36; card.appendChild(au); au.name = 'Author';
   return cover.id;
 };
 'cover ready';
