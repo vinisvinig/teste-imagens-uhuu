@@ -495,7 +495,15 @@ H.capture = async (ifr, opts = {}) => {
   }
 
   const bodyR = { x: 0, y: 0, w: vw, h: docH };
+  const sticky = [];
+  if (opts.collapseSticky !== false) for (const el of d.querySelectorAll('body *')) { const c = w.getComputedStyle(el); if (c.position !== 'sticky' || !el.parentElement) continue; const pr0 = el.parentElement.getBoundingClientRect(), sr = el.getBoundingClientRect(); if (sr.height > 50 && pr0.height > sr.height * 1.4) sticky.push({ top: pr0.top + w.scrollY, bottom: pr0.bottom + w.scrollY, delta: pr0.height - sr.height }); }
   for (const k of d.body.children) await walk(k, root, bodyR, 1);
+  // remove the empty scroll space of sticky scenes
+  sticky.sort((a, b) => b.top - a.top);
+  const shift = (cont, cy, P) => { for (const c of [...(cont.children || [])]) { const top = cy + c.y, bottom = top + c.height;
+      if (top >= P.bottom - 1) c.y -= P.delta;
+      else if (bottom > P.bottom - 1 && 'resize' in c && c.type !== 'TEXT') { try { c.resize(c.width, Math.max(1, c.height - P.delta)); } catch (e) {} if (c.children && Math.abs(c.rotation || 0) < 0.5) shift(c, top, P); } } };
+  for (const P of sticky) { if (P.bottom > root.height + 1) continue; shift(root, 0, P); root.resize(root.width, Math.max(1, root.height - P.delta)); L('collapsed scene ' + Math.round(P.top) + ' -' + Math.round(P.delta)); }
   L('nodes ' + count);
   return root;
 };
@@ -503,11 +511,11 @@ H.capture = async (ifr, opts = {}) => {
 H.render = async (url, { width = 1440, height = 900, name, x, y, fix, reducedMotion, collapseSticky } = {}) => {
   const ifr = await H.prepare(url, width, height, { reducedMotion });
   if (fix) { try { await fix(ifr.contentDocument, ifr.contentWindow); } catch (e) { L('fix err ' + e); } await sleep(1200); }
-  if (collapseSticky !== false) { const d = ifr.contentDocument, w = ifr.contentWindow; let n = 0;
+  if (collapseSticky === 'css') { const d = ifr.contentDocument, w = ifr.contentWindow; let n = 0;
     for (const el of d.querySelectorAll('body *')) { const cs = w.getComputedStyle(el); if (cs.position !== 'sticky' || !el.parentElement) continue; const p = el.parentElement; const sh = el.getBoundingClientRect().height, ph = p.getBoundingClientRect().height; if (sh > 50 && ph > sh * 1.4) { p.style.setProperty('height', sh + 'px', 'important'); p.style.setProperty('min-height', '0', 'important'); n++; } }
     if (n) { L('collapsed sticky ' + n); w.scrollTo(0, 1); await sleep(100); w.scrollTo(0, 0); w.dispatchEvent(new w.Event('scroll')); w.dispatchEvent(new w.Event('resize')); await sleep(1200); } }
   H.freeze(ifr); await sleep(100);
-  const fr = await H.capture(ifr, { name, x, y });
+  const fr = await H.capture(ifr, { name, x, y, collapseSticky });
   H.lastIfr = ifr;
   return fr;
 };
