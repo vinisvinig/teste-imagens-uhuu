@@ -318,19 +318,17 @@ H.capture = async (ifr, opts = {}) => {
   }
 
   let pseudoRule = false;
-  async function pseudo(el, which, parentNode, pr, er, depth) {
+  function pseudoSpan(el, which) {
     const cs = w.getComputedStyle(el, which);
-    if (!cs || cs.content === 'none' || cs.content === 'normal' || cs.display === 'none' || px(cs.opacity) === 0) return;
+    if (!cs || cs.content === 'none' || cs.content === 'normal' || cs.display === 'none' || px(cs.opacity) === 0) return null;
     const txt = /^["']/.test(cs.content) ? cs.content.slice(1, -1).replace(/\\([0-9a-f]{1,6}) ?/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))) : '';
     const hasPaint = parseColor(cs.backgroundColor) || (cs.backgroundImage && cs.backgroundImage !== 'none') || (px(cs.borderTopWidth) + px(cs.borderBottomWidth) + px(cs.borderLeftWidth) + px(cs.borderRightWidth) > 0) || cs.boxShadow !== 'none';
-    if (!hasPaint && !txt.trim()) return;
-    if (!pseudoRule) { const st = d.createElement('style'); st.textContent = '[data-h2fp="b"]::before,[data-h2fp="a"]::after,[data-h2fp="ba"]::before,[data-h2fp="ba"]::after{display:none!important}'; d.head.appendChild(st); pseudoRule = true; }
+    if (!hasPaint && !txt.trim()) return null;
+    if (!pseudoRule) { const st = d.createElement('style'); st.textContent = '[data-h2fp~="b"]::before,[data-h2fp~="a"]::after{display:none!important}'; d.head.appendChild(st); pseudoRule = true; }
     const sp = d.createElement('span');
     for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (p === 'content') continue; sp.style.setProperty(p, cs.getPropertyValue(p)); }
-    sp.textContent = txt;
-    el.setAttribute('data-h2fp', which === '::before' ? 'b' : 'a');
-    if (which === '::before') el.insertBefore(sp, el.firstChild); else el.appendChild(sp);
-    try { await walk(sp, parentNode, pr, depth + 1, which); } finally { sp.remove(); el.removeAttribute('data-h2fp'); }
+    sp.textContent = txt; sp.__pseudo = which;
+    return sp;
   }
   function applyTransform(node, m, cs, x, y, wd, ht) {
     const o = (cs.transformOrigin || '50% 50%').split(/\s+/).map((v, i) => v.endsWith('%') ? (i ? ht : wd) * parseFloat(v) / 100 : px(v));
@@ -372,8 +370,8 @@ H.capture = async (ifr, opts = {}) => {
       const clip = /hidden|clip|auto|scroll/.test(cs.overflowX + cs.overflowY) && tag !== 'BODY' && tag !== 'HTML';
       const textClip = /text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '');
       const visual = (paints.length || layers.length) && !textClip || hasBorder || cs.boxShadow !== 'none' || isImg || isCanvas || isVideo || isSvg || isField || px(cs.opacity) < 1 || hasT || (clip && el.children.length) || cs.backdropFilter && cs.backdropFilter !== 'none' || cs.filter && cs.filter !== 'none';
-      const kids = [...el.childNodes];
-      const elKids = kids.filter(k => k.nodeType === 1);
+      let kids = [...el.childNodes];
+      let elKids = kids.filter(k => k.nodeType === 1);
       const tooSmall = r.w < 0.5 || r.h < 0.5;
       if (tooSmall && !elKids.length) return;
       if (tooSmall && cs.overflow !== 'visible') return;
@@ -437,8 +435,12 @@ H.capture = async (ifr, opts = {}) => {
         }
         if (isImg || isCanvas || isVideo) return;
       }
-      if (!pseudoMode) await pseudo(el, '::before', node, nr, r, depth);
-      // children
+      const pspans = [];
+      if (!pseudoMode && !isField) { const b = pseudoSpan(el, '::before'), a = pseudoSpan(el, '::after'); const marks = [];
+        if (b) { marks.push('b'); pspans.push(b); } if (a) { marks.push('a'); pspans.push(a); }
+        if (marks.length) { el.setAttribute('data-h2fp', marks.join(' ')); if (b) el.insertBefore(b, el.firstChild); if (a) el.appendChild(a); } }
+      try {
+      kids = [...el.childNodes]; elKids = kids.filter(k => k.nodeType === 1);
       const inlineOnly = kids.every(k => k.nodeType === 3 || k.nodeType === 8 || (k.nodeType === 1 && (k.tagName === 'BR' || isInlineDeep(k))));
       const hasText = kids.some(k => k.nodeType === 3 && k.textContent.trim()) || elKids.some(k => k.tagName !== 'BR' && isInlineDeep(k) && k.textContent.trim());
       if (inlineOnly && hasText) {
@@ -450,10 +452,10 @@ H.capture = async (ifr, opts = {}) => {
         items.sort((a, b) => a.z - b.z || a.i - b.i);
         for (const { k } of items) {
           if (k.nodeType === 3) { if (k.textContent.trim()) await makeTextNode(k, el, node, nr); }
-          else if (k.nodeType === 1) await walk(k, node, nr, depth + 1);
+          else if (k.nodeType === 1) await walk(k, node, nr, depth + 1, k.__pseudo);
         }
       }
-      if (!pseudoMode) await pseudo(el, '::after', node, nr, r, depth);
+      } finally { for (const sp of pspans) sp.remove(); if (pspans.length) el.removeAttribute('data-h2fp'); }
     } finally {
       if (hasT) { el.style.setProperty('transform', saved[0], saved[1]); el.style.setProperty('translate', saved[2]); el.style.setProperty('rotate', saved[3]); el.style.setProperty('scale', saved[4]); for (const p of ['transform', 'translate', 'rotate', 'scale']) if (!el.style.getPropertyValue(p)) el.style.removeProperty(p); }
     }
