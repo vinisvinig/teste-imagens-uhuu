@@ -1,12 +1,15 @@
 // Finish a template file: cover page (Capa, Capa 2, Links), thumbnail, page names.
 // o: {desktopId, mobileId, logoId, bg, bg2, card, ink, accent, chipBg, title, subtitle, kind, repo, live, desktopY2}
 window.__finish = async (o) => {
+  const hex0 = (h) => { h = h.replace('#', ''); return { r: parseInt(h.slice(0, 2), 16) / 255, g: parseInt(h.slice(2, 4), 16) / 255, b: parseInt(h.slice(4, 6), 16) / 255 }; };
+  if (!o.logoId && o.desktopId) { const lg = figma.getNodeById(o.desktopId).findAll(n => n.type === 'FRAME' && /logo|marca|brand/i.test(n.name) && n.y < 140); if (lg.length) o.logoId = lg[0].id; }
   const site = figma.getNodeById(o.desktopId).parent; site.name = '💻 Site';
   let cp = figma.root.children.find(p => p.name === '🖼️ Capa'); if (!cp) { cp = figma.createPage(); cp.name = '🖼️ Capa'; figma.root.insertChild(0, cp); }
   for (const n of [...cp.children]) n.remove();
   const base = { page: cp, name: 'Capa', desktopId: o.desktopId, mobileId: o.mobileId, bg: o.bg, bg2: o.bg2, card: o.card || '#FFFFFF', chipBg: o.chipBg || '#FFFFFF', ink: o.ink || '#141414', accent: o.accent || o.bg, logoId: o.logoId, logoH: o.logoH || 64, title: o.title, tags: o.tags || ['Desktop + mobile', 'Free code on GitHub'], desktopY1: 0, desktopY2: o.desktopY2 ?? 900, mobileY1: o.mobileY1 || 0, phoneU: 540, phoneV: 600 };
   const c1 = await __cover(base);
   const c2 = await __cover(Object.assign({}, base, { name: 'Capa 2 · com subtítulo', x: 2020, subtitle: o.subtitle }));
+  if (o.logoInk) { const ink0 = hex0(o.ink || '#141414'); for (const cid of [c1, c2]) { const card = figma.getNodeById(cid).findOne(n => n.name === 'Card'); const logo = card.children.find(n => !['Title', 'Tags', 'Subtitle', 'Author'].includes(n.name)); if (!logo) continue; [logo, ...(logo.findAll ? logo.findAll(() => true) : [])].forEach(n => { try { if (n.fills && n.fills !== figma.mixed && n.fills.length) n.fills = n.fills.map(f => f.type === 'SOLID' ? Object.assign({}, f, { color: ink0 }) : f); if (n.strokes && n.strokes.length) n.strokes = n.strokes.map(f => f.type === 'SOLID' ? Object.assign({}, f, { color: ink0 }) : f); } catch (e) {} }); } }
   await figma.setFileThumbnailNodeAsync(figma.getNodeById(c1));
   for (const s of ['Bold', 'Regular', 'Medium']) await figma.loadFontAsync({ family: 'Inter', style: s });
   const hex = (h) => { h = h.replace('#', ''); return { r: parseInt(h.slice(0, 2), 16) / 255, g: parseInt(h.slice(2, 4), 16) / 255, b: parseInt(h.slice(4, 6), 16) / 255 }; };
