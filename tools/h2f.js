@@ -375,6 +375,7 @@ H.capture = async (ifr, opts = {}) => {
     if (/rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(cs.clip) || /inset\(50%\)/.test(cs.clipPath)) return;
     if (cs.position === 'absolute' && el.offsetWidth <= 1 && el.offsetHeight <= 1 && /hidden|clip/.test(cs.overflow)) return;
     if (el.getAttribute('aria-hidden') === 'true' && el.closest('[data-h2f-skip]')) return;
+    if (el.parentElement && el.parentElement.tagName === 'DETAILS' && !el.parentElement.open && el.tagName !== 'SUMMARY') return;
     // neutralize transform while measuring subtree
     if (!pseudoMode) {
       if (cs.position === 'fixed') { if (w.scrollY !== 0) { w.scrollTo(0, 0); await sleep(250); } }
@@ -515,7 +516,7 @@ H.capture = async (ifr, opts = {}) => {
 
   const bodyR = { x: 0, y: 0, w: vw, h: docH };
   const sticky = [];
-  if (opts.collapseSticky !== false) for (const el of d.querySelectorAll('body *')) { const c = w.getComputedStyle(el); if (c.position !== 'sticky' || !el.parentElement) continue; const pr0 = el.parentElement.getBoundingClientRect(), sr = el.getBoundingClientRect(); if (sr.height > 50 && pr0.height > sr.height * 1.4) sticky.push({ top: pr0.top + w.scrollY, bottom: pr0.bottom + w.scrollY, delta: pr0.height - sr.height }); }
+  if (opts.collapseSticky !== false) for (const el of d.querySelectorAll('body *')) { const c = w.getComputedStyle(el); if (c.position !== 'sticky' || !el.parentElement) continue; const pr0 = el.parentElement.getBoundingClientRect(), sr = el.getBoundingClientRect(); if (sr.height > w.innerHeight * 0.6 && pr0.height > sr.height * 1.4) sticky.push({ top: pr0.top + w.scrollY, bottom: pr0.bottom + w.scrollY, delta: pr0.height - sr.height }); }
   { const bcs = w.getComputedStyle(d.body); const bi = [...d.body.children].map((k, i) => { const c = w.getComputedStyle(k); return { k, i, z: zOf(k, c, c.position !== 'static', bcs) }; }); bi.sort((a, b) => a.z - b.z || a.i - b.i); for (const { k } of bi) await walk(k, root, bodyR, 1); }
   // remove the empty scroll space of sticky scenes
   sticky.sort((a, b) => b.top - a.top);
