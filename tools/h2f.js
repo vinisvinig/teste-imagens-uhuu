@@ -135,10 +135,11 @@ H.prepare = async (url, width, height) => {
   d.dispatchEvent(new w.Event('DOMContentLoaded', { bubbles: true }));
   w.dispatchEvent(new w.Event('load'));
   await sleep(1500);
+  H.revealAll = () => { for (const el of d.querySelectorAll('[data-rev],[data-reveal],[data-anim],[data-aos],[data-animate],.reveal,.fade,.fade-up,.anima,.revela')) el.classList.add('visivel', 'visible', 'in', 'is-visible', 'show', 'revealed', 'aos-animate', 'ativo', 'is-in', 'on'); };
   const H2 = () => d.documentElement.scrollHeight;
   for (let y = 0; y < H2(); y += Math.round(height * 0.7)) { w.scrollTo(0, y); await sleep(220); }
   w.scrollTo(0, H2()); await sleep(600);
-  w.scrollTo(0, 0); await sleep(2500);
+  w.scrollTo(0, 0); H.revealAll(); await sleep(2500);
   return ifr;
 };
 H.freeze = (ifr) => { const d = ifr.contentDocument; const st = d.createElement('style'); st.id = '__h2f_freeze'; st.textContent = '*,*::before,*::after{transition:none!important;animation-play-state:paused!important;caret-color:transparent!important}'; d.head.appendChild(st); };
@@ -229,6 +230,13 @@ H.capture = async (ifr, opts = {}) => {
     t.textAlignHorizontal = align === 'JUSTIFIED' ? 'LEFT' : align;
     if (baseCs.textShadow && baseCs.textShadow !== 'none') t.effects = parseShadows(baseCs.textShadow, false);
     let x;
+    if (/vertical|sideways/.test(bcs.writingMode)) {
+      t.textAutoResize = 'WIDTH_AND_HEIGHT'; const minT = Math.min(...rects.map(r => r.top)) + sy();
+      const W = t.width, Hh = t.height; const bx = minL - pr.x, by = minT - pr.y; const bw = maxR - minL;
+      const offx = (bw - Hh) / 2;
+      t.relativeTransform = [[0, -1, bx + offx + Hh], [1, 0, by]];
+      t.name = full.slice(0, 40); parentNode.appendChild(t); count++; return t;
+    }
     if (multi) { const base = Math.max(10, (cr - cl) + 1); const width = base * 1.04 + 2; t.textAutoResize = 'HEIGHT'; t.resize(width, t.height); x = align === 'CENTER' ? cl - (width - base) / 2 : align === 'RIGHT' ? cl - (width - base) : cl; }
     else { t.textAutoResize = 'WIDTH_AND_HEIGHT'; const tw = t.width;
       if (align === 'CENTER') x = (minL + maxR) / 2 - tw / 2; else if (align === 'RIGHT') x = maxR - tw; else x = minL; }
@@ -390,7 +398,7 @@ H.capture = async (ifr, opts = {}) => {
           if (/dashed|dotted/.test(styles[ci])) f.dashPattern = styles[ci] === 'dotted' ? [bws[ci], bws[ci]] : [bws[ci] * 3, bws[ci] * 2];
         }
         const fx = [];
-        if (cs.boxShadow !== 'none') fx.push(...parseShadows(cs.boxShadow, true));
+        if (cs.boxShadow !== 'none') { for (const e of parseShadows(cs.boxShadow, true)) { if (e.type === 'INNER_SHADOW' && !e.radius && !e.offset.x && !e.offset.y && e.spread > 0 && !hasBorder) { f.strokes = [{ type: 'SOLID', color: { r: e.color.r, g: e.color.g, b: e.color.b }, opacity: e.color.a }]; f.strokeWeight = e.spread; f.strokeAlign = 'INSIDE'; } else fx.push(e); } }
         const bb = (cs.backdropFilter || '').match(/blur\(([\d.]+)px\)/); if (bb) fx.push({ type: 'BACKGROUND_BLUR', radius: +bb[1], visible: true });
         const lb = (cs.filter || '').match(/blur\(([\d.]+)px\)/); if (lb) fx.push({ type: 'LAYER_BLUR', radius: +lb[1], visible: true });
         if (fx.length) f.effects = fx;
