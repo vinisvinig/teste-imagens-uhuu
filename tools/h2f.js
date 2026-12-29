@@ -98,7 +98,10 @@ async function pickFont(cs) {
   if (!fontIndex) { fontIndex = new Map(); for (const f of await figma.listAvailableFontsAsync()) { const k = f.fontName.family.toLowerCase(); if (!fontIndex.has(k)) fontIndex.set(k, { family: f.fontName.family, styles: [] }); fontIndex.get(k).styles.push(f.fontName.style); } }
   const fams = splitTop(cs.fontFamily).map(f => f.replace(/^["']|["']$/g, '').trim());
   let entry = null;
-  for (const f of fams) { const k = f.toLowerCase(); if (fontIndex.has(k)) { entry = fontIndex.get(k); break; } if (GENERIC[k] && fontIndex.has(GENERIC[k].toLowerCase())) { entry = fontIndex.get(GENERIC[k].toLowerCase()); break; } }
+  for (const f of fams) { const k = f.toLowerCase(); if (fontIndex.has(k)) { entry = fontIndex.get(k); break; } if (H.fontAlias && H.fontAlias[k] && fontIndex.has(H.fontAlias[k].toLowerCase())) { entry = fontIndex.get(H.fontAlias[k].toLowerCase()); break; }
+    if (!GENERIC[k]) { const fz = [...fontIndex.keys()].filter(x => x.startsWith(k + ' ')).sort((a, b) => a.length - b.length)[0]; if (fz) { entry = fontIndex.get(fz); L('font alias ' + f + ' -> ' + entry.family); break; } }
+    if (GENERIC[k] && fontIndex.has(GENERIC[k].toLowerCase())) { entry = fontIndex.get(GENERIC[k].toLowerCase()); break; } }
+  if (!entry) L('font missing ' + fams.join('/'));
   if (!entry) entry = fontIndex.get('inter');
   const want = parseInt(cs.fontWeight) || 400, ital = cs.fontStyle !== 'normal';
   let best = null, bd = 1e9;
