@@ -200,7 +200,7 @@ H.capture = async (ifr, opts = {}) => {
     const bcs = w.getComputedStyle(blockEl);
     const br = blockEl.getBoundingClientRect();
     const cl = br.left + sx() + px(bcs.borderLeftWidth) + px(bcs.paddingLeft), cr = br.right + sx() - px(bcs.borderRightWidth) - px(bcs.paddingRight);
-    if (multi && !pre) {
+    if (multi && !pre && !/vertical|sideways/.test(w.getComputedStyle(blockEl).writingMode)) {
       // reproduce browser line breaks with U+2028
       const tw = d.createTreeWalker(rangeTarget, 4); const tops = []; let prevSpace = true; let tn;
       while ((tn = tw.nextNode())) { const pe = tn.parentElement; if (pe && w.getComputedStyle(pe).display === 'none') continue; const tx = tn.textContent;
