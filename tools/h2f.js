@@ -229,6 +229,7 @@ H.capture = async (ifr, opts = {}) => {
     const ta = bcs.textAlign; const align = /center/.test(ta) ? 'CENTER' : /right|end/.test(ta) ? 'RIGHT' : /justify/.test(ta) ? 'JUSTIFIED' : 'LEFT';
     t.textAlignHorizontal = align === 'JUSTIFIED' ? 'LEFT' : align;
     if (baseCs.textShadow && baseCs.textShadow !== 'none') t.effects = parseShadows(baseCs.textShadow, false);
+    const tsw = px(baseCs.webkitTextStrokeWidth); if (tsw > 0) { const sc = parseColor(baseCs.webkitTextStrokeColor); if (sc) { t.strokes = [solid(sc)]; t.strokeWeight = tsw; t.strokeAlign = 'CENTER'; } }
     let x;
     if (/vertical|sideways/.test(bcs.writingMode)) {
       t.textAutoResize = 'WIDTH_AND_HEIGHT'; const minT = Math.min(...rects.map(r => r.top)) + sy();
