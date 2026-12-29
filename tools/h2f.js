@@ -450,8 +450,8 @@ H.capture = async (ifr, opts = {}) => {
           const pts = cs.clipPath.replace(/^polygon\((?:(?:nonzero|evenodd),)?/, '').replace(/\)$/, '').split(',').map(pp => pp.trim().split(/\s+/).map((v, ax) => /%$/.test(v) ? parseFloat(v) / 100 * (ax ? r.h : r.w) : parseFloat(v)));
           if (pts.length >= 3 && pts.every(q => q.length === 2 && q.every(Number.isFinite))) {
             const keepFills = node.fills, clipC = node.clipsContent; node.fills = []; node.clipsContent = false;
-            const mk = figma.createVector(); mk.name = 'clip-path'; mk.vectorPaths = [{ windingRule: 'NONZERO', data: 'M ' + pts.map(q => q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join(' L ') + ' Z' }]; mk.fills = [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }];
-            node.appendChild(mk); mk.x = Math.min(...pts.map(q => q[0])); mk.y = Math.min(...pts.map(q => q[1])); mk.isMask = true;
+            const mk = figma.createVector(); mk.name = 'clip-path'; const mnx = Math.min(...pts.map(q => q[0])), mny = Math.min(...pts.map(q => q[1])); mk.vectorPaths = [{ windingRule: 'NONZERO', data: 'M ' + pts.map(q => (q[0] - mnx).toFixed(2) + ' ' + (q[1] - mny).toFixed(2)).join(' L ') + ' Z' }]; mk.fills = [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }];
+            node.appendChild(mk); mk.x = mnx; mk.y = mny; mk.isMask = true;
             const inner = figma.createFrame(); inner.name = 'content'; inner.resize(Math.max(0.01, r.w), Math.max(0.01, r.h)); inner.fills = keepFills; inner.clipsContent = clipC; node.appendChild(inner);
             [inner.topLeftRadius, inner.topRightRadius, inner.bottomRightRadius, inner.bottomLeftRadius] = radiusOf(cs, r.w, r.h);
             node = inner;
