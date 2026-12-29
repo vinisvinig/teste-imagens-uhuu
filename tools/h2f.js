@@ -490,11 +490,13 @@ H.capture = async (ifr, opts = {}) => {
       } else {
         // order children by stacking
         const items = kids.map((k, i) => { if (k.nodeType !== 1) return { k, i, z: 0 }; const c = w.getComputedStyle(k); const pos = c.position !== 'static'; const z = zOf(k, c, pos, cs); return { k, i, z }; });
-        items.sort((a, b) => a.z - b.z || a.i - b.i);
-        for (const { k } of items) {
+        // capture in DOM order (scroll-driven scenes stay in their first state), then restack by z
+        const made = [];
+        for (const it of items) { const k = it.k; const before = node.children ? node.children.length : 0;
           if (k.nodeType === 3) { if (k.textContent.trim()) await makeTextNode(k, el, node, nr); }
           else if (k.nodeType === 1) await walk(k, node, nr, depth + 1, k.__pseudo);
-        }
+          if (node.children) for (const c of node.children.slice(before)) made.push({ c, z: it.z, i: it.i }); }
+        if (made.some(m => m.z !== 0)) { made.sort((a, b) => a.z - b.z || a.i - b.i); for (const m of made) { try { node.appendChild(m.c); } catch (e) {} } }
       }
       } finally { for (const sp of pspans) sp.remove(); if (pspans.length) el.removeAttribute('data-h2fp'); }
     } finally {
@@ -517,7 +519,7 @@ H.capture = async (ifr, opts = {}) => {
   const bodyR = { x: 0, y: 0, w: vw, h: docH };
   const sticky = [];
   if (opts.collapseSticky !== false) for (const el of d.querySelectorAll('body *')) { const c = w.getComputedStyle(el); if (c.position !== 'sticky' || !el.parentElement) continue; const pr0 = el.parentElement.getBoundingClientRect(), sr = el.getBoundingClientRect(); if (sr.height > w.innerHeight * 0.6 && pr0.height > sr.height * 1.4) sticky.push({ top: pr0.top + w.scrollY, bottom: pr0.bottom + w.scrollY, delta: pr0.height - sr.height }); }
-  { const bcs = w.getComputedStyle(d.body); const bi = [...d.body.children].map((k, i) => { const c = w.getComputedStyle(k); return { k, i, z: zOf(k, c, c.position !== 'static', bcs) }; }); bi.sort((a, b) => a.z - b.z || a.i - b.i); for (const { k } of bi) await walk(k, root, bodyR, 1); }
+  { const bcs = w.getComputedStyle(d.body); const bi = [...d.body.children].map((k, i) => { const c = w.getComputedStyle(k); return { k, i, z: zOf(k, c, c.position !== 'static', bcs) }; }); const made = []; for (const it of bi) { const before = root.children.length; await walk(it.k, root, bodyR, 1); for (const c of root.children.slice(before)) made.push({ c, z: it.z, i: it.i }); } made.sort((a, b) => a.z - b.z || a.i - b.i); for (const m of made) root.appendChild(m.c); }
   // remove the empty scroll space of sticky scenes
   sticky.sort((a, b) => b.top - a.top);
   const shift = (cont, cy, P) => { for (const c of [...(cont.children || [])]) { const top = cy + c.y, bottom = top + c.height;
