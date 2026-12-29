@@ -199,6 +199,15 @@ H.capture = async (ifr, opts = {}) => {
     const bcs = w.getComputedStyle(blockEl);
     const br = blockEl.getBoundingClientRect();
     const cl = br.left + sx() + px(bcs.borderLeftWidth) + px(bcs.paddingLeft), cr = br.right + sx() - px(bcs.borderRightWidth) - px(bcs.paddingRight);
+    if (multi && !pre) {
+      // reproduce browser line breaks with U+2028
+      const tw = d.createTreeWalker(rangeTarget, 4); const tops = []; let prevSpace = true; let tn;
+      while ((tn = tw.nextNode())) { const pe = tn.parentElement; if (pe && w.getComputedStyle(pe).display === 'none') continue; const tx = tn.textContent;
+        for (let i = 0; i < tx.length; i++) { const sp = /\s/.test(tx[i]); if (!sp && prevSpace) { const rr = d.createRange(); rr.setStart(tn, i); rr.setEnd(tn, i + 1); const cr2 = rr.getClientRects()[0]; tops.push(cr2 ? cr2.top + cr2.height / 2 : null); } prevSpace = sp; } }
+      const chars = full.split(''); const starts = []; for (let i = 0; i < chars.length; i++) if (!/[ \n]/.test(chars[i]) && (i === 0 || /[ \n]/.test(chars[i - 1]))) starts.push(i);
+      if (starts.length === tops.length) { for (let k = 1; k < starts.length; k++) { const a = tops[k - 1], b = tops[k]; if (a != null && b != null && b - a > 4 && chars[starts[k] - 1] === ' ') chars[starts[k] - 1] = '\u2028'; } full = chars.join(''); }
+      else L('break mismatch ' + starts.length + '/' + tops.length + ' ' + full.slice(0, 30));
+    }
     const t = figma.createText();
     const baseCs = w.getComputedStyle(ranges[0].el);
     const fn0 = await pickFont(baseCs); t.fontName = fn0; t.characters = full;
@@ -220,7 +229,7 @@ H.capture = async (ifr, opts = {}) => {
     t.textAlignHorizontal = align === 'JUSTIFIED' ? 'LEFT' : align;
     if (baseCs.textShadow && baseCs.textShadow !== 'none') t.effects = parseShadows(baseCs.textShadow, false);
     let x;
-    if (multi) { const width = Math.max(10, (cr - cl) + 1); t.textAutoResize = 'HEIGHT'; t.resize(width, t.height); x = cl; }
+    if (multi) { const base = Math.max(10, (cr - cl) + 1); const width = base * 1.04 + 2; t.textAutoResize = 'HEIGHT'; t.resize(width, t.height); x = align === 'CENTER' ? cl - (width - base) / 2 : align === 'RIGHT' ? cl - (width - base) : cl; }
     else { t.textAutoResize = 'WIDTH_AND_HEIGHT'; const tw = t.width;
       if (align === 'CENTER') x = (minL + maxR) / 2 - tw / 2; else if (align === 'RIGHT') x = maxR - tw; else x = minL; }
     const n = Math.max(1, Math.round(t.height / (t.fontSize === figma.mixed ? px(baseCs.fontSize) * 1.2 : (t.lineHeight.unit === 'PIXELS' ? t.lineHeight.value : t.fontSize * 1.2))));
@@ -299,30 +308,21 @@ H.capture = async (ifr, opts = {}) => {
     } catch (e) { L('svg fail ' + e); return null; }
   }
 
-  async function pseudo(el, which, parentNode, pr, er) {
+  let pseudoRule = false;
+  async function pseudo(el, which, parentNode, pr, er, depth) {
     const cs = w.getComputedStyle(el, which);
     if (!cs || cs.content === 'none' || cs.content === 'normal' || cs.display === 'none' || px(cs.opacity) === 0) return;
-    if (!/absolute|fixed/.test(cs.position)) return;
-    const pcs = w.getComputedStyle(el);
-    const pbx = er.x + px(pcs.borderLeftWidth), pby = er.y + px(pcs.borderTopWidth);
-    const pbw = er.w - px(pcs.borderLeftWidth) - px(pcs.borderRightWidth), pbh = er.h - px(pcs.borderTopWidth) - px(pcs.borderBottomWidth);
-    let wd = px(cs.width), ht = px(cs.height);
-    let x = cs.left !== 'auto' ? pbx + px(cs.left) : (cs.right !== 'auto' ? pbx + pbw - px(cs.right) - wd : pbx);
-    let y = cs.top !== 'auto' ? pby + px(cs.top) : (cs.bottom !== 'auto' ? pby + pbh - px(cs.bottom) - ht : pby);
-    if (wd < 1 || ht < 1) return;
-    const { paints, layers } = boxPaints(cs); const lp = await layerPaints(layers, cs, wd);
-    const strokeC = parseColor(cs.borderTopColor), bw = px(cs.borderTopWidth);
-    const txt = cs.content.replace(/^["']|["']$/g, '');
-    if (!paints.length && !lp.length && !(bw && strokeC) && !txt) return;
-    const f = figma.createFrame(); f.name = which; f.resize(wd, ht); f.x = x - pr.x; f.y = y - pr.y; f.fills = [...paints, ...lp]; f.clipsContent = false;
-    const rr = radiusOf(cs, wd, ht); [f.topLeftRadius, f.topRightRadius, f.bottomRightRadius, f.bottomLeftRadius] = rr;
-    if (bw && strokeC) { f.strokes = [solid(strokeC)]; f.strokeWeight = bw; f.strokeAlign = 'INSIDE'; }
-    if (px(cs.opacity) < 1) f.opacity = px(cs.opacity);
-    if (cs.boxShadow !== 'none') f.effects = parseShadows(cs.boxShadow, true);
-    const m = cssMatrix(el, cs, w); if (Math.abs(m.a * m.d - m.b * m.c) < 0.01) return; if (!m.isIdentity) applyTransform(f, m, cs, x - pr.x, y - pr.y, wd, ht);
-    parentNode.appendChild(f); count++;
+    const txt = /^["']/.test(cs.content) ? cs.content.slice(1, -1).replace(/\\([0-9a-f]{1,6}) ?/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))) : '';
+    const hasPaint = parseColor(cs.backgroundColor) || (cs.backgroundImage && cs.backgroundImage !== 'none') || (px(cs.borderTopWidth) + px(cs.borderBottomWidth) + px(cs.borderLeftWidth) + px(cs.borderRightWidth) > 0) || cs.boxShadow !== 'none';
+    if (!hasPaint && !txt.trim()) return;
+    if (!pseudoRule) { const st = d.createElement('style'); st.textContent = '[data-h2fp="b"]::before,[data-h2fp="a"]::after,[data-h2fp="ba"]::before,[data-h2fp="ba"]::after{display:none!important}'; d.head.appendChild(st); pseudoRule = true; }
+    const sp = d.createElement('span');
+    for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (p === 'content') continue; sp.style.setProperty(p, cs.getPropertyValue(p)); }
+    sp.textContent = txt;
+    el.setAttribute('data-h2fp', which === '::before' ? 'b' : 'a');
+    if (which === '::before') el.insertBefore(sp, el.firstChild); else el.appendChild(sp);
+    try { await walk(sp, parentNode, pr, depth + 1, which); } finally { sp.remove(); el.removeAttribute('data-h2fp'); }
   }
-
   function applyTransform(node, m, cs, x, y, wd, ht) {
     const o = (cs.transformOrigin || '50% 50%').split(/\s+/).map((v, i) => v.endsWith('%') ? (i ? ht : wd) * parseFloat(v) / 100 : px(v));
     const ox = o[0] ?? wd / 2, oy = o[1] ?? ht / 2;
@@ -334,12 +334,16 @@ H.capture = async (ifr, opts = {}) => {
     try { node.relativeTransform = [[m00, m01, tx], [m10, m11, ty]]; } catch (e) { node.x = x + m.e; node.y = y + m.f; }
   }
 
-  async function walk(el, parentNode, pr, depth) {
+  async function walk(el, parentNode, pr, depth, pseudoMode) {
     if (SKIP.has(el.tagName) || count > (opts.maxNodes || 6000)) return;
     const cs = w.getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
     if (el.getAttribute('aria-hidden') === 'true' && el.closest('[data-h2f-skip]')) return;
     // neutralize transform while measuring subtree
+    if (!pseudoMode) {
+      if (cs.position === 'fixed') { if (w.scrollY !== 0) { w.scrollTo(0, 0); await sleep(250); } }
+      else if (depth <= 3 && !/sticky/.test(cs.position)) { const bb = el.getBoundingClientRect(); if (bb.height >= 250) { const vh = w.innerHeight; const top = bb.top + w.scrollY; const target = Math.max(0, Math.min(d.documentElement.scrollHeight - vh, top - (vh - Math.min(bb.height, vh)) / 2)); if (Math.abs(target - w.scrollY) > 40 && !el.contains(d.querySelector('[data-h2f-anc]'))) { w.scrollTo(0, target); await sleep(250); } } }
+    }
     const m = cssMatrix(el, cs, w); const hasT = !m.isIdentity;
     if (hasT && Math.abs(m.a * m.d - m.b * m.c) < 0.01) return;
     const saved = hasT ? [el.style.getPropertyValue('transform'), el.style.getPropertyPriority('transform'), el.style.getPropertyValue('translate'), el.style.getPropertyValue('rotate'), el.style.getPropertyValue('scale')] : null;
@@ -371,7 +375,7 @@ H.capture = async (ifr, opts = {}) => {
         return;
       }
       if (makeFrame) {
-        const f = figma.createFrame(); f.name = nameOf(el); f.resize(Math.max(0.01, r.w), Math.max(0.01, r.h));
+        const f = figma.createFrame(); f.name = pseudoMode || nameOf(el); f.resize(Math.max(0.01, r.w), Math.max(0.01, r.h));
         f.x = r.x - pr.x; f.y = r.y - pr.y; f.clipsContent = !!clip; f.fills = [];
         const fills = textClip ? [] : [...paints, ...(await layerPaints(layers, cs, r.w))];
         if (isImg && el.currentSrc) { const hsh = await imageHash(el.currentSrc, r.w); if (hsh) { const of = cs.objectFit; fills.push({ type: 'IMAGE', imageHash: hsh, scaleMode: of === 'contain' || of === 'scale-down' ? 'FIT' : of === 'fill' ? 'CROP' : 'FILL' }); } f.name = (el.alt ? el.alt.slice(0, 50) + ' · ' : '') + 'img'; }
@@ -424,7 +428,7 @@ H.capture = async (ifr, opts = {}) => {
         }
         if (isImg || isCanvas || isVideo) return;
       }
-      await pseudo(el, '::before', node, nr, r);
+      if (!pseudoMode) await pseudo(el, '::before', node, nr, r, depth);
       // children
       const inlineOnly = kids.every(k => k.nodeType === 3 || k.nodeType === 8 || (k.nodeType === 1 && (k.tagName === 'BR' || isInlineDeep(k))));
       const hasText = kids.some(k => k.nodeType === 3 && k.textContent.trim()) || elKids.some(k => k.tagName !== 'BR' && isInlineDeep(k) && k.textContent.trim());
@@ -440,7 +444,7 @@ H.capture = async (ifr, opts = {}) => {
           else if (k.nodeType === 1) await walk(k, node, nr, depth + 1);
         }
       }
-      await pseudo(el, '::after', node, nr, r);
+      if (!pseudoMode) await pseudo(el, '::after', node, nr, r, depth);
     } finally {
       if (hasT) { el.style.setProperty('transform', saved[0], saved[1]); el.style.setProperty('translate', saved[2]); el.style.setProperty('rotate', saved[3]); el.style.setProperty('scale', saved[4]); for (const p of ['transform', 'translate', 'rotate', 'scale']) if (!el.style.getPropertyValue(p)) el.style.removeProperty(p); }
     }
