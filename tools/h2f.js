@@ -117,7 +117,19 @@ async function pickFont(cs) {
 H.prepare = async (url, width, height, popts = {}) => {
   const html0 = await fetch(url, { cache: 'no-store' }).then(r => r.text());
   const base = url.endsWith('/') ? url : url.replace(/[^/]*$/, '');
-  const html = html0.replace(/<head([^>]*)>/i, `<head$1><base href="${base}">`);
+  // inline external CSS/JS/fonts (the editor's CSP blocks them inside the iframe)
+  const toData = async (u) => { try { const b = await fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); } catch (e) { return u; } };
+  const fixCss = async (css, cssUrl) => { const parts = []; const re = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g; let m, last = 0, out = '';
+    while ((m = re.exec(css))) { out += css.slice(last, m.index); last = re.lastIndex; let u = m[2]; if (/^data:|^#/.test(u)) { out += m[0]; continue; } const abs = new URL(u, cssUrl).href; out += 'url("' + (/\.(woff2?|ttf|otf)(\?|$)/i.test(abs) ? await toData(abs) : abs) + '")'; }
+    out += css.slice(last);
+    const imps = [...out.matchAll(/@import\s+(?:url\()?['"]?([^'")\s;]+)['"]?\)?[^;]*;/g)]; for (const im of imps) { try { const iu = new URL(im[1], cssUrl).href; const t = await fetch(iu).then(r => r.text()); out = out.replace(im[0], await fixCss(t, iu)); } catch (e) {} }
+    return out; };
+  const doc0 = new DOMParser().parseFromString(html0, 'text/html');
+  for (const ln of [...doc0.querySelectorAll('link[rel~="stylesheet"][href]')]) { try { const u = new URL(ln.getAttribute('href'), base).href; const css = await fetch(u).then(r => r.text()); const st = doc0.createElement('style'); if (ln.media) st.media = ln.media; st.textContent = await fixCss(css, u); ln.replaceWith(st); } catch (e) { L('css fail ' + e); } }
+  for (const st of [...doc0.querySelectorAll('style')]) { if (/url\(/.test(st.textContent) && /\.(woff2?|ttf|otf)/i.test(st.textContent)) st.textContent = await fixCss(st.textContent, base); }
+  for (const sc of [...doc0.querySelectorAll('script[src]')]) { try { const u = new URL(sc.getAttribute('src'), base).href; const t = await fetch(u).then(r => r.text()); sc.removeAttribute('src'); sc.textContent = t; } catch (e) { L('js fail ' + e); } }
+  let html = '<!DOCTYPE html>' + doc0.documentElement.outerHTML;
+  html = html.replace(/<head([^>]*)>/i, `<head$1><base href="${base}">`);
   const ifr = document.createElement('iframe');
   ifr.style.cssText = `position:fixed;left:0;top:0;width:${width}px;height:${height}px;border:0;opacity:0.002;pointer-events:none;z-index:2147483647;background:#fff`;
   const fit = Math.min(1, (window.innerWidth - 4) / width, (window.innerHeight - 4) / height);
