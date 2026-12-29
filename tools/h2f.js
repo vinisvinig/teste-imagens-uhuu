@@ -111,7 +111,7 @@ async function pickFont(cs) {
 }
 
 // ---------- page prep ----------
-H.prepare = async (url, width, height) => {
+H.prepare = async (url, width, height, popts = {}) => {
   const html0 = await fetch(url, { cache: 'no-store' }).then(r => r.text());
   const base = url.endsWith('/') ? url : url.replace(/[^/]*$/, '');
   const html = html0.replace(/<head([^>]*)>/i, `<head$1><base href="${base}">`);
@@ -126,6 +126,7 @@ H.prepare = async (url, width, height) => {
   const d = ifr.contentDocument, w = ifr.contentWindow;
   try { await Promise.race([d.fonts.ready, sleep(5000)]); } catch (e) {}
   // re-run scripts (blocked by CSP on parse)
+  if (popts.reducedMotion) { const mm = w.matchMedia.bind(w); w.matchMedia = (q) => { if (/prefers-reduced-motion/.test(q)) { const r = mm('(min-width:0px)'); return { matches: /reduce/.test(q), media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } }; } return mm(q); }; }
   for (const old of [...d.querySelectorAll('script')]) {
     if (old.type && !/javascript|module|^$/.test(old.type)) continue;
     const s = d.createElement('script'); for (const a of old.attributes) s.setAttribute(a.name, a.value);
@@ -202,8 +203,8 @@ H.capture = async (ifr, opts = {}) => {
     const cl = br.left + sx() + px(bcs.borderLeftWidth) + px(bcs.paddingLeft), cr = br.right + sx() - px(bcs.borderRightWidth) - px(bcs.paddingRight);
     if (multi && !pre && !/vertical|sideways/.test(w.getComputedStyle(blockEl).writingMode)) {
       // reproduce browser line breaks with U+2028
-      const tw = d.createTreeWalker(rangeTarget, 4); const tops = []; let prevSpace = true; let tn;
-      while ((tn = tw.nextNode())) { const pe = tn.parentElement; if (pe && w.getComputedStyle(pe).display === 'none') continue; const tx = tn.textContent;
+      const tw = d.createTreeWalker(rangeTarget, 5); const tops = []; let prevSpace = true; let tn;
+      while ((tn = tw.nextNode())) { if (tn.nodeType === 1) { if (tn.tagName === 'BR') prevSpace = true; continue; } const pe = tn.parentElement; if (pe && w.getComputedStyle(pe).display === 'none') continue; const tx = tn.textContent;
         for (let i = 0; i < tx.length; i++) { const sp = /\s/.test(tx[i]); if (!sp && prevSpace) { const rr = d.createRange(); rr.setStart(tn, i); rr.setEnd(tn, i + 1); const cr2 = rr.getClientRects()[0]; tops.push(cr2 ? cr2.top + cr2.height / 2 : null); } prevSpace = sp; } }
       const chars = full.split(''); const starts = []; for (let i = 0; i < chars.length; i++) if (!/[ \n]/.test(chars[i]) && (i === 0 || /[ \n]/.test(chars[i - 1]))) starts.push(i);
       if (starts.length === tops.length) { for (let k = 1; k < starts.length; k++) { const a = tops[k - 1], b = tops[k]; if (a != null && b != null && b - a > 4 && chars[starts[k] - 1] === ' ') chars[starts[k] - 1] = '\u2028'; } full = chars.join(''); }
@@ -345,6 +346,8 @@ H.capture = async (ifr, opts = {}) => {
     if (SKIP.has(el.tagName) || count > (opts.maxNodes || 6000)) return;
     const cs = w.getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
+    if (/rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(cs.clip) || /inset\(50%\)/.test(cs.clipPath)) return;
+    if (cs.position === 'absolute' && el.offsetWidth <= 1 && el.offsetHeight <= 1 && /hidden|clip/.test(cs.overflow)) return;
     if (el.getAttribute('aria-hidden') === 'true' && el.closest('[data-h2f-skip]')) return;
     // neutralize transform while measuring subtree
     if (!pseudoMode) {
@@ -479,8 +482,8 @@ H.capture = async (ifr, opts = {}) => {
   return root;
 };
 
-H.render = async (url, { width = 1440, height = 900, name, x, y, fix } = {}) => {
-  const ifr = await H.prepare(url, width, height);
+H.render = async (url, { width = 1440, height = 900, name, x, y, fix, reducedMotion } = {}) => {
+  const ifr = await H.prepare(url, width, height, { reducedMotion });
   if (fix) { try { await fix(ifr.contentDocument, ifr.contentWindow); } catch (e) { L('fix err ' + e); } await sleep(1200); }
   H.freeze(ifr); await sleep(100);
   const fr = await H.capture(ifr, { name, x, y });
