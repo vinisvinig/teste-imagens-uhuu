@@ -67,6 +67,7 @@ function gradientPaint(str) {
 // ---------- images ----------
 const imgCache = new Map();
 async function imageHash(src, maxW) {
+  if (!/^(data|blob):/.test(src)) { try { src = new URL(src, H.base || location.href).href; } catch (e) {} }
   const key = src + '|' + Math.round(maxW);
   if (imgCache.has(key)) return imgCache.get(key);
   const p = (async () => {
@@ -116,7 +117,7 @@ async function pickFont(cs) {
 // ---------- page prep ----------
 H.prepare = async (url, width, height, popts = {}) => {
   const html0 = await fetch(url, { cache: 'no-store' }).then(r => r.text());
-  const base = url.endsWith('/') ? url : url.replace(/[^/]*$/, '');
+  const base = url.endsWith('/') ? url : url.replace(/[^/]*$/, ''); H.base = base;
   // inline external CSS/JS/fonts (the editor's CSP blocks them inside the iframe)
   const toData = async (u) => { try { const b = await fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); } catch (e) { return u; } };
   const fixCss = async (css, cssUrl) => { const parts = []; const re = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g; let m, last = 0, out = '';
