@@ -128,6 +128,7 @@ H.prepare = async (url, width, height, popts = {}) => {
   for (const ln of [...doc0.querySelectorAll('link[rel~="stylesheet"][href]')]) { try { const u = new URL(ln.getAttribute('href'), base).href; const css = await fetch(u).then(r => r.text()); const st = doc0.createElement('style'); if (ln.media) st.media = ln.media; st.textContent = await fixCss(css, u); ln.replaceWith(st); } catch (e) { L('css fail ' + e); } }
   for (const st of [...doc0.querySelectorAll('style')]) { if (/url\(/.test(st.textContent) && /\.(woff2?|ttf|otf)/i.test(st.textContent)) st.textContent = await fixCss(st.textContent, base); }
   for (const sc of [...doc0.querySelectorAll('script[src]')]) { try { const u = new URL(sc.getAttribute('src'), base).href; const t = await fetch(u).then(r => r.text()); sc.removeAttribute('src'); sc.textContent = t; } catch (e) { L('js fail ' + e); } }
+  for (const im of doc0.querySelectorAll('img[loading]')) im.setAttribute('loading', 'eager');
   let html = '<!DOCTYPE html>' + doc0.documentElement.outerHTML;
   html = html.replace(/<head([^>]*)>/i, `<head$1><base href="${base}">`);
   const ifr = document.createElement('iframe');
@@ -141,6 +142,7 @@ H.prepare = async (url, width, height, popts = {}) => {
   const d = ifr.contentDocument, w = ifr.contentWindow;
   try { await Promise.race([d.fonts.ready, sleep(5000)]); } catch (e) {}
   // re-run scripts (blocked by CSP on parse)
+  { const gc = w.HTMLCanvasElement.prototype.getContext; w.HTMLCanvasElement.prototype.getContext = function (type, attrs) { if (/webgl/.test(type)) attrs = Object.assign({}, attrs || {}, { preserveDrawingBuffer: true }); return gc.call(this, type, attrs); }; }
   if (popts.reducedMotion) { const mm = w.matchMedia.bind(w); w.matchMedia = (q) => { if (/prefers-reduced-motion/.test(q)) { const r = mm('(min-width:0px)'); return { matches: /reduce/.test(q), media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } }; } return mm(q); }; }
   for (const old of [...d.querySelectorAll('script')]) {
     if (old.type && !/javascript|module|^$/.test(old.type)) continue;
@@ -403,7 +405,7 @@ H.capture = async (ifr, opts = {}) => {
         const f = figma.createFrame(); f.name = pseudoMode || nameOf(el); f.resize(Math.max(0.01, r.w), Math.max(0.01, r.h));
         f.x = r.x - pr.x; f.y = r.y - pr.y; f.clipsContent = !!clip; f.fills = [];
         const fills = textClip ? [] : [...paints, ...(await layerPaints(layers, cs, r.w))];
-        if (isImg && el.currentSrc) { const hsh = await imageHash(el.currentSrc, r.w); if (hsh) { const of = cs.objectFit; fills.push({ type: 'IMAGE', imageHash: hsh, scaleMode: of === 'contain' || of === 'scale-down' ? 'FIT' : of === 'fill' ? 'CROP' : 'FILL' }); } f.name = (el.alt ? el.alt.slice(0, 50) + ' · ' : '') + 'img'; }
+        if (isImg && (el.currentSrc || el.src)) { const hsh = await imageHash(el.currentSrc || el.src, r.w); if (hsh) { const of = cs.objectFit; fills.push({ type: 'IMAGE', imageHash: hsh, scaleMode: of === 'contain' || of === 'scale-down' ? 'FIT' : of === 'fill' ? 'CROP' : 'FILL' }); } f.name = (el.alt ? el.alt.slice(0, 50) + ' · ' : '') + 'img'; }
         if (isCanvas) { const hsh = await canvasHash(el); if (hsh) fills.push({ type: 'IMAGE', imageHash: hsh, scaleMode: 'FILL' }); }
         if (isVideo && el.poster) { const hsh = await imageHash(el.poster, r.w); if (hsh) fills.push({ type: 'IMAGE', imageHash: hsh, scaleMode: 'FILL' }); }
         f.fills = fills;
