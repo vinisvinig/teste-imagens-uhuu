@@ -85,10 +85,10 @@ for (const [g, items] of PRIM) {
   const grp = fr(g, { gap: 16, w: 1248 }); grp.appendChild(await tx(g, 'Display/H3', ink));
   const row = fr('Amostras', { dir: 'HORIZONTAL', gap: 16, w: 1248, wrap: true, cgap: 16 }); grp.appendChild(row);
   for (const [n, h, d] of items) {
-    const card = fr(n, { gap: 0, w: 196, fill: bind(T['Fundo/cartão']), r: 22 }); card.clipsContent = true; card.strokes = bind(T['Linha/divisória']); card.strokeWeight = 1; card.strokeAlign = 'INSIDE';
-    const sw = figma.createRectangle(); sw.name = 'Cor'; sw.resize(196, 112); sw.fills = bind(P[n]); card.appendChild(sw); sw.layoutAlign = 'STRETCH';
-    const info = fr('Info', { gap: 4, pad: [14, 16, 16, 16], w: 196 }); card.appendChild(info);
-    info.appendChild(await tx(n, 'Texto/Menu', ink, { w: 164 })); info.appendChild(await tx(h, 'Texto/Rótulo', muted, { w: 164 })); const dd = await tx(d, 'Texto/Rótulo', muted, { w: 164 }); dd.fontSize = 12; dd.lineHeight = { unit: 'PERCENT', value: 135 }; info.appendChild(dd);
+    const card = fr(n, { gap: 0, w: 194, fill: bind(T['Fundo/cartão']), r: 22 }); card.clipsContent = true; card.strokes = bind(T['Linha/divisória']); card.strokeWeight = 1; card.strokeAlign = 'INSIDE';
+    const sw = figma.createRectangle(); sw.name = 'Cor'; sw.resize(194, 112); sw.fills = bind(P[n]); card.appendChild(sw); sw.layoutAlign = 'STRETCH';
+    const info = fr('Info', { gap: 4, pad: [14, 16, 16, 16], w: 194 }); card.appendChild(info);
+    info.appendChild(await tx(n, 'Texto/Menu', ink, { w: 162 })); info.appendChild(await tx(h, 'Texto/Rótulo', muted, { w: 162 })); const dd = await tx(d, 'Texto/Rótulo', muted, { w: 162 }); dd.fontSize = 12; dd.lineHeight = { unit: 'PERCENT', value: 135 }; info.appendChild(dd);
     row.appendChild(card);
   }
   s1.appendChild(grp);
@@ -119,7 +119,7 @@ const note = await tx('No blog e na página 404, o botão no modo escuro continu
 // mudanças
 const s3 = await section('Acessibilidade', 'Ajustes de 30/12/2026.', 'Dois tons mudaram pra passar no contraste do Lighthouse. Os botões continuam Laranja/500 com texto branco.');
 const ch = fr('Mudanças', { dir: 'HORIZONTAL', gap: 24, w: 1248 }); s3.appendChild(ch);
-for (const [t, a, b, d] of [['Números grandes (--num)', '#FF5B2E', 'Laranja/600', '"19", "+2,5 mi" e "24h" ficaram um pouco mais escuros: #FF5B2E → #F7572E.'], ['Frases antes da animação (--off)', '#D8D3C8', 'Areia/600', 'As frases começam num cinza mais escuro: #D8D3C8 → #A09379. No fim da animação continuam pretas.']]) {
+for (const [t, a, b, d] of [['Números grandes', '#FF5B2E', 'Laranja/600', '"19", "+2,5 mi" e "24h" (--num) ficaram um pouco mais escuros: #FF5B2E → #F7572E.'], ['Frases da animação', '#D8D3C8', 'Areia/600', 'As frases (--off) começam num cinza mais escuro: #D8D3C8 → #A09379. No fim da animação continuam pretas.']]) {
   const c = fr(t, { gap: 16, w: 612, pad: 28, r: 22, fill: bind(T['Fundo/cartão']) }); c.strokes = bind(T['Linha/divisória']); c.strokeWeight = 1;
   c.appendChild(await tx(t, 'Display/H3', ink, { w: 556 }));
   const sw = fr('Antes e depois', { dir: 'HORIZONTAL', gap: 12 }); sw.counterAxisAlignItems = 'CENTER';
